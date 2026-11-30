@@ -21,7 +21,7 @@ eleventyNavigation:
     <h1 class="london-hero__title" id="hero-title">Jon <span>Kuperman</span></h1>
     <p class="london-hero__intro">I work on Codex and ChatGPT at OpenAI.</p>
     <div class="london-hero__links">
-      <a class="london-hero__writing" href="/blog/">Read my writing</a>
+      <a class="london-hero__writing" href="#h-writing">Read my writing</a>
       <a class="london-hero__about" href="/about/">About me</a>
     </div>
   </div>
@@ -30,7 +30,7 @@ eleventyNavigation:
 <div class="home-content">
   <section class="home-section" aria-labelledby="h-writing">
     <div class="home-section__heading">
-      <h2 class="home-section__title" id="h-writing">Selected writing</h2>
+      <h2 class="home-section__title" id="h-writing" tabindex="-1">Selected writing</h2>
       <a href="/blog/" class="home-section__link">Browse all {{ postCount }} posts <span aria-hidden="true">↗</span></a>
     </div>
     {% set feature = homepage.featuredWriting -%}
