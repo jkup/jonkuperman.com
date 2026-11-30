@@ -3,4 +3,37 @@ layout: layouts/base.njk
 templateClass: tmpl-home
 ---
 {{ content | safe }}
-{% if page.url == "/" %}<script type="module" src="{{ londonFlightEntry | url }}"></script>{% endif %}
+{% if page.url == "/" %}
+<script type="module" src="{{ londonFlightEntry | url }}"></script>
+<script>
+  (() => {
+    const scene = document.querySelector('[data-london-scene]');
+    let observer;
+    const fallback = setTimeout(scheduleAnalytics, 4000);
+
+    function scheduleAnalytics() {
+      observer?.disconnect();
+      clearTimeout(fallback);
+      function loadTag() {
+        const tag = document.createElement('script');
+        tag.async = true;
+        tag.fetchPriority = 'low';
+        tag.src = 'https://www.googletagmanager.com/gtag/js?id=G-36ERW4KTTP';
+        document.head.appendChild(tag);
+      }
+      if ('requestIdleCallback' in window) window.requestIdleCallback(loadTag, {timeout: 1000});
+      else setTimeout(loadTag, 0);
+    }
+
+    if (scene && 'MutationObserver' in window) {
+      // Both the animated renderer and the still fallback mark their first frame on the canvas.
+      const checkFrame = () => {
+        if (scene.querySelector('[data-london-canvas][data-ready]')) scheduleAnalytics();
+      };
+      observer = new MutationObserver(checkFrame);
+      observer.observe(scene, {attributes: true, subtree: true, attributeFilter: ['data-ready']});
+      checkFrame();
+    }
+  })();
+</script>
+{% endif %}

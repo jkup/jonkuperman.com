@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
   <head>
     <!-- Google Analytics (GA4) -->
-    <script async fetchpriority="low" src="https://www.googletagmanager.com/gtag/js?id=G-36ERW4KTTP"></script>
+    {% if page.url != "/" %}<script async fetchpriority="low" src="https://www.googletagmanager.com/gtag/js?id=G-36ERW4KTTP"></script>{% endif %}
     <script>
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
