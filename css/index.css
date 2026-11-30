@@ -1873,7 +1873,40 @@ body.london-home .Layout--main {
   .london-hero__title span { display: inline; }
   .london-hero__intro { max-width: none; margin-top: .85rem; }
   .london-hero__links { margin-top: .5rem; }
-  .london-hero__motion { bottom: .75rem; }
+  .london-hero__motion {
+    bottom: .75rem;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    border-color: rgb(242 239 221 / .25);
+    background: rgb(13 26 29 / .72);
+  }
+  .london-hero__motion > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .london-hero__motion::before {
+    content: "";
+    box-sizing: border-box;
+    width: 11px;
+    height: 14px;
+    border-inline: 3px solid currentColor;
+  }
+  .london-hero__motion[data-paused]::before {
+    width: 0;
+    height: 0;
+    border: solid transparent;
+    border-width: 7px 0 7px 11px;
+    border-left-color: currentColor;
+    margin-left: 2px;
+  }
 }
 
 /* Also used by the 404 page. */

@@ -3,6 +3,7 @@
 function startFlight(scene) {
   let canvas = scene.querySelector("[data-london-canvas]")
   const button = scene.querySelector("[data-london-toggle]")
+  const buttonLabel = button.querySelector("span")
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)")
   const prefersStill = () => reduced.matches || navigator.connection?.saveData === true
   const canUseWorker = Boolean(window.Worker && /^https?:$/.test(window.location.protocol))
@@ -13,11 +14,16 @@ function startFlight(scene) {
   let starting = false, updateBackend = null, resumeSeconds = 0
   let clockTimer
 
+  function updateMotionControl() {
+    buttonLabel.textContent = playing ? "Pause flight" : "Play flight"
+    button.toggleAttribute("data-paused", !playing)
+  }
+
   function ready(value) {
     if (value) canvas.dataset.ready = ""
     else delete canvas.dataset.ready
     button.hidden = !value
-    button.textContent = playing ? "Pause flight" : "Play flight"
+    updateMotionControl()
   }
   function replaceCanvas() {
     // Transferring a canvas or acquiring WebGL permanently fixes its context.
@@ -133,13 +139,13 @@ function startFlight(scene) {
   }
   button.addEventListener("click",()=>{
     playing = !playing
-    button.textContent = playing ? "Pause flight" : "Play flight"
+    updateMotionControl()
     sync()
   })
   reduced.addEventListener("change",()=>{
     playing = !prefersStill()
     if (!playing) overviewId++
-    button.textContent = playing ? "Pause flight" : "Play flight"
+    updateMotionControl()
     sync()
   })
   document.addEventListener("visibilitychange",sync)
