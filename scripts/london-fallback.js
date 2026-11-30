@@ -46,13 +46,31 @@ function clipPlane(polygon, plane) {
 
 const windowTones = [[28, 45, 58], [62, 78, 92], [169, 121, 83], [225, 177, 120], [200, 208, 196]]
 
-function windowColor(horizontal, vertical, family, salt) {
+// A low-frequency dusk reflection shared by all the panes on one face.
+const glassSky = Array.from({ length: 64 }, (_, i) => {
+  const t = i / 63
+  return [32 + 93 * t, 52 + 49 * t, 73 + 24 * t]
+})
+
+function windowColor(horizontal, vertical, family, salt, reflectedLight) {
   const u = horizontal / (family === 111 ? 1.45 : 2.45)
   const v = (vertical - 0.85) / (family === 111 ? 2.4 : 2.7)
   if (v < 0.20) return null
   const col = Math.floor(u), floor = Math.floor(v)
   const x = Math.abs(u - col - 0.5), y = Math.abs(v - floor - 0.52)
   if (x > (family === 111 ? 0.42 : 0.215) || y > (family === 111 ? 0.35 : 0.24)) return null
+  if (family === 111) {
+    const floorSeed = Math.imul(floor + 31, 19349663) ^ Math.imul(salt, 83492791)
+    if ((floorSeed & 3) !== 0) {
+      // Suites share a fixture colour across neighboring bays; some floors are dark throughout.
+      const suite = Math.floor((col + (floorSeed & 3)) / 4)
+      const hash = Math.imul(suite ^ 0x2f35, 73856093) ^ floorSeed
+      const occupied = (hash ^ (hash >>> 15)) >>> 0
+      if (occupied % 100 < 30) return windowTones[occupied & 1 ? 2 : 4]
+    }
+    const horizon = reflectedLight + Math.min(vertical * 0.65, 16)
+    return glassSky[Math.min(63, Math.max(0, Math.round(horizon)))]
+  }
   const hash = Math.imul(col ^ 0x2f35, 73856093) ^ Math.imul(floor + 31, 19349663) ^ Math.imul(salt, 83492791)
   const choice = ((hash ^ (hash >>> 15)) >>> 0) % 100
   if (choice < 45) return windowTones[0]
@@ -61,7 +79,7 @@ function windowColor(horizontal, vertical, family, salt) {
   return windowTones[choice < 96 ? 3 : 4]
 }
 
-function rasterize(a, b, c, color, family, salt, image, depth, savePixel) {
+function rasterize(a, b, c, color, family, salt, reflectedLight, image, depth, savePixel) {
   const { width, height, data } = image
   const dx1 = b[0] - a[0], dx2 = c[0] - a[0]
   const dy1 = b[1] - a[1], dy2 = c[1] - a[1]
@@ -94,7 +112,7 @@ function rasterize(a, b, c, color, family, salt, image, depth, savePixel) {
       if (family) {
         const horizontal = (a[4] + u * duB + v * duC) * distance
         const vertical = (a[5] + u * dvB + v * dvC) * distance
-        surface = windowColor(horizontal, vertical, family, salt) || color
+        surface = windowColor(horizontal, vertical, family, salt, reflectedLight) || color
       }
       data[p * 4] = surface[0] + (74 - surface[0]) * haze
       data[p * 4 + 1] = surface[1] + (88 - surface[1]) * haze
@@ -132,11 +150,11 @@ function nightColor(vertices, i, kind, offset) {
 
 function drawMesh(vertices, offset, kind, matrix, image, depth, savePixel) {
   for (let i = 0; i < vertices.length; i += 27) {
-    const nx = vertices[i + 3], nz = vertices[i + 5]
+    const nx = vertices[i + 3], ny = vertices[i + 4], nz = vertices[i + 5]
     const material = Math.round(255 * vertices[i + 8])
-    const family = kind === "city" && Math.abs(vertices[i + 4]) < 0.20 &&
+    const family = kind === "city" && Math.abs(ny) < (material === 111 ? 0.35 : 0.20) &&
       (material === 77 || material === 129 || material === 111) ? material : 0
-    const salt = family ? Math.round(2 * (vertices[i] * nx + vertices[i + 2] * nz)) : 0
+    const salt = family ? Math.round(2 * (vertices[i] * nx + vertices[i + 2] * nz + (family === 111 ? vertices[i + 1] * ny : 0))) : 0
     const points = []
     let shared = 63, combined = 0
     for (let j = i; j < i + 27; j += 9) {
@@ -163,7 +181,14 @@ function drawMesh(vertices, offset, kind, matrix, image, depth, savePixel) {
       point[5] *= w
     }
     const color = nightColor(vertices, i, kind, offset)
-    for (let j = 1; j + 1 < polygon.length; j++) rasterize(polygon[0], polygon[j], polygon[j + 1], color, family, salt, image, depth, savePixel)
+    let reflectedLight = 0
+    if (family === 111) {
+      // The fourth matrix row is the view direction. Reflect it toward the sunset azimuth.
+      const twiceDot = 2 * (matrix[3] * nx + matrix[7] * ny + matrix[11] * nz)
+      const west = (matrix[3] - twiceDot * nx) * 0.48 - (matrix[11] - twiceDot * nz) * 0.87
+      reflectedLight = 7 + Math.max(0, west) * 49
+    }
+    for (let j = 1; j + 1 < polygon.length; j++) rasterize(polygon[0], polygon[j], polygon[j + 1], color, family, salt, reflectedLight, image, depth, savePixel)
   }
 }
 
