@@ -260,18 +260,18 @@ void facadeMaterial(vec3 base, vec3 p, vec3 n, vec3 view, float seconds, out vec
   float pixel = 2.0 * length(uRayY) * uInvSize.y / gl_FragCoord.w;
   vec2 footprint = pixel * (1.0 + abs(vec2(dot(view.xz, tangent), view.y))
     / max(0.08, abs(dot(view.xz, wallN))));
-  float plane = dot(p.xz, wallN);
+  // The plane offset also stays constant up inclined curtain walls.
+  float plane = glass ? dot(p, n) : dot(p.xz, wallN);
   float wallID = floor(plane + 0.123) + tag;
   float wallSeed = surfHash(vec2(wallID, floor(wallN.x * 3.0 + 0.5)));
   vec2 uv = vec2(along, p.y - 0.82);
   vec2 bay = brick ? vec2(2.14, 1.72) : (ashlar ? vec2(2.34, 1.86) : vec2(1.23, 1.45));
-  vec2 span = clamp(footprint / bay, 0.035, 1.0);
+  vec2 baySpan = footprint / bay;
+  vec2 span = clamp(baySpan, 0.035, 1.0);
   float unresolved = smoothstep(0.25, 1.0, max(span.x, span.y));
   vec2 lattice = uv / bay + vec2(wallSeed, 0.0);
   vec2 index = floor(lattice);
   vec2 cell = fract(lattice) - vec2(0.5, 0.54);
-  float room = surfHash(index + vec2(wallID, wallSeed * 23.0));
-  float occupant = surfHash(index.yx + vec2(71.0 + wallSeed, wallID * 0.73));
   vec2 opening = brick ? vec2(0.231, 0.304) : (ashlar ? vec2(0.29, 0.319) : vec2(0.469, 0.433));
 
   if (!glass) {
@@ -307,11 +307,29 @@ void facadeMaterial(vec3 base, vec3 p, vec3 n, vec3 view, float seconds, out vec
     float grazing = 1.0 - abs(dot(n, view));
     albedo = mix(albedo, base * 0.38, clear);
     emission = sky * clear * (0.12 + 0.39 * skyVisible) * (0.70 + 0.30 * grazing * grazing);
-  } else {
-    float skyLight = clamp(0.46 + 0.23 * wallN.x + (1.0 - unresolved) * (0.22 * (room - 0.5) + 0.21 * cell.y), 0.0, 1.0);
-    vec3 glazing = mix(vec3(0.085, 0.124, 0.156), vec3(0.29, 0.38, 0.405), skyLight);
-    albedo = mix(albedo, glazing, clear);
+
+    // A tenant occupies several adjacent bays. On closed floors only sky remains.
+    float floorSeed = surfHash(vec2(index.y, wallSeed * 37.0));
+    float suiteWidth = 3.0 + floor(floorSeed * 3.0);
+    float suiteIndex = floor((index.x + floorSeed * 7.0) / suiteWidth);
+    float suite = surfHash(vec2(suiteIndex + wallID, index.y + wallSeed));
+    float lit = smoothstep(0.34, 0.43, floorSeed) * smoothstep(0.51, 0.59, suite);
+    // Occasionally the lights fade across a whole suite as its occupants leave.
+    if (suite > 0.965) lit *= smoothstep(-0.49, 0.49, sin(seconds * 0.042 + floorSeed * 97.0));
+    float blinds = mix(0.76, 1.0, fract(index.x * 0.38197 + suite));
+    float warm = smoothstep(0.18, 0.52, fract(suite * 5.67 + floorSeed));
+    vec3 interior = mix(vec3(0.25, 0.33, 0.36), vec3(0.59, 0.37, 0.22), warm);
+    vec2 suiteSpan = vec2(baySpan.x / suiteWidth, baySpan.y);
+    float blend = smoothstep(0.33, 1.15, max(suiteSpan.x, suiteSpan.y));
+    emission += clear * mix(interior * lit * blinds, vec3(0.125, 0.09, 0.068), blend) * 0.65;
+    return;
   }
+
+  float room = surfHash(index + vec2(wallID, wallSeed * 23.0));
+  float occupant = surfHash(index.yx + vec2(71.0 + wallSeed, wallID * 0.73));
+  float skyLight = clamp(0.46 + 0.23 * wallN.x + (1.0 - unresolved) * (0.22 * (room - 0.5) + 0.21 * cell.y), 0.0, 1.0);
+  vec3 glazing = mix(vec3(0.085, 0.124, 0.156), vec3(0.29, 0.38, 0.405), skyLight);
+  albedo = mix(albedo, glazing, clear);
 
   // Occupancy stays stable for most rooms. A small fraction changes gradually;
   // blinds cast different silhouettes, so occupied rooms do not form a grid of
@@ -323,11 +341,11 @@ void facadeMaterial(vec3 base, vec3 p, vec3 n, vec3 view, float seconds, out vec
   float curtain = (1.0 - blind * (0.19 + 0.54 * occupant)) * side;
   vec3 warm = mix(vec3(0.69, 0.33, 0.125), vec3(0.95, 0.70, 0.40), occupant);
   vec3 cool = mix(vec3(0.29, 0.46, 0.55), vec3(0.62, 0.71, 0.67), room);
-  vec3 interior = mix(warm, cool, glass ? smoothstep(0.27, 0.43, occupant) : smoothstep(0.81, 0.92, occupant));
+  vec3 interior = mix(warm, cool, smoothstep(0.81, 0.92, occupant));
   // When a pixel covers a window bay, preserve the mean light of occupied
   // rooms instead of picking a different bright or dark room on every frame.
-  vec3 meanInterior = glass ? vec3(0.18, 0.16, 0.14) : vec3(0.20, 0.13, 0.075);
-  emission += mix(interior * lit * curtain, meanInterior, unresolved) * clear * (glass ? 0.70 : 0.85);
+  vec3 meanInterior = vec3(0.20, 0.13, 0.075);
+  emission = mix(interior * lit * curtain, meanInterior, unresolved) * clear * 0.85;
 }
 
 vec3 facadeSurface(vec3 base, vec3 p, vec3 n) {
