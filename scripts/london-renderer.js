@@ -134,7 +134,7 @@ void main() {
     color+=max(mirror-.60,0.)*vec3(.42,.36,.26);
   } else {
     vec3 base=tint, litWindows=vec3(0);
-    if(uKind==0) facadeMaterial(tint,world,n,uTime,base,litWindows);
+    if(uKind==0) facadeMaterial(tint,world,n,toEye,uTime,base,litWindows);
     float sun=max(dot(n,vec3(-.5665,.7664,.3032)),0.);
     float skyWeight=.47+.53*max(n.y,0.);
     float inShadow=shadow(n);
