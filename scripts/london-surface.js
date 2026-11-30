@@ -295,11 +295,23 @@ void facadeMaterial(vec3 base, vec3 p, vec3 n, vec3 view, float seconds, out vec
   float surround = outer.x * outer.y, pane = inner.x * inner.y;
   vec3 frameColor = glass ? vec3(0.20, 0.255, 0.28) : base * (ashlar ? 0.81 : 0.58);
   albedo = mix(albedo, frameColor, surround);
-  float skyLight = clamp(0.35 + 0.23 * wallN.x + 0.11 + (1.0 - unresolved) * (0.22 * (room - 0.5) + 0.21 * cell.y), 0.0, 1.0);
-  vec3 glazing = mix(vec3(0.085, 0.124, 0.156), vec3(0.29, 0.38, 0.405), skyLight);
   vec2 bars = surfStripCoverage(cell - vec2(0.0, glass ? 0.20 : 0.018), vec2(0.0175, 0.023), span);
   float clear = pane * (1.0 - 0.57 * max(bars.x, bars.y));
-  albedo = mix(albedo, glazing, clear);
+  if (glass) {
+    // The broad horizon reflection spans many panes. Its warm direction matches duskSky.
+    vec3 ray = reflect(-view, n);
+    float west = smoothstep(-0.48, 0.64, dot(ray.xz, vec2(0.48, -0.87)));
+    float horizon = 1.0 - smoothstep(0.08, 0.47, abs(ray.y + 0.055 * ray.z));
+    vec3 sky = mix(vec3(0.24, 0.36, 0.50), vec3(0.74, 0.49, 0.39), west * horizon);
+    float skyVisible = smoothstep(-0.14, 0.10, ray.y - 0.035 * dot(ray.xz, vec2(0.82, 0.57)));
+    float grazing = 1.0 - abs(dot(n, view));
+    albedo = mix(albedo, base * 0.38, clear);
+    emission = sky * clear * (0.12 + 0.39 * skyVisible) * (0.70 + 0.30 * grazing * grazing);
+  } else {
+    float skyLight = clamp(0.46 + 0.23 * wallN.x + (1.0 - unresolved) * (0.22 * (room - 0.5) + 0.21 * cell.y), 0.0, 1.0);
+    vec3 glazing = mix(vec3(0.085, 0.124, 0.156), vec3(0.29, 0.38, 0.405), skyLight);
+    albedo = mix(albedo, glazing, clear);
+  }
 
   // Occupancy stays stable for most rooms. A small fraction changes gradually;
   // blinds cast different silhouettes, so occupied rooms do not form a grid of
@@ -315,7 +327,7 @@ void facadeMaterial(vec3 base, vec3 p, vec3 n, vec3 view, float seconds, out vec
   // When a pixel covers a window bay, preserve the mean light of occupied
   // rooms instead of picking a different bright or dark room on every frame.
   vec3 meanInterior = glass ? vec3(0.18, 0.16, 0.14) : vec3(0.20, 0.13, 0.075);
-  emission = mix(interior * lit * curtain, meanInterior, unresolved) * clear * (glass ? 0.70 : 0.85);
+  emission += mix(interior * lit * curtain, meanInterior, unresolved) * clear * (glass ? 0.70 : 0.85);
 }
 
 vec3 facadeSurface(vec3 base, vec3 p, vec3 n) {
