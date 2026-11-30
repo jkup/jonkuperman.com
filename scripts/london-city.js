@@ -879,7 +879,7 @@ function distantLondon(m) {
   }
   // 20 Fenchurch Street flares out over its narrower base.
   taper(m, 178, ground, -19, 7.3, 7.1, 10.4, 8.8, 22, "#596d6f")
-  taper(m, 178, ground + 22, -19, 10.4, 8.8, 9.6, 7.6, 3.1, "#70818a")
+  taper(m, 178, ground + 22, -19, 10.4, 8.8, 9.6, 7.6, 3.1, "#62776f")
 
   // Looking across Leadenhall's sloping glass face, the narrow service core
   // stays vertical while the western edge retreats through the upper floors.
@@ -887,7 +887,7 @@ function distantLondon(m) {
   const crown = [[197,35,-45], [202,35,-45], [202,35,-36], [197,35,-36]]
   for (let i = 0; i < 4; i++) {
     const next = (i + 1) % 4
-    m.quad(foot[i], crown[i], crown[next], foot[next], i === 3 ? "#6c828b" : "#43596f")
+    m.quad(foot[i], crown[i], crown[next], foot[next], i === 3 ? "#5a706f" : "#43596f")
   }
   m.quad(crown[3], crown[2], crown[1], crown[0], "#839097")
   // The BT Tower breaks the older West End roofscape.
@@ -902,11 +902,30 @@ function distantLondon(m) {
   m.sphere(-92, 31.83, -157, 0.12, 0.12, 0.12, "#ff755c")
   const offices = [[-132,-188,16,8], [-120,-198,22,7.4], [-74,-147,15,7], [-61,-185,19,11],
     [-49,-172,13,8], [-5,-177,15.5,7], [8,-157,18,7], [24,-169,15,11], [40,-154,19,8],
-    [61,-166,27,7.7], [69,-167,34,8.6], [77,-157,24,7.4], [86,-136,26,6.6], [92,-142,36,7.8],
+    [61,-166,27,7.7], [69,-167,34,8.6,"terrace"], [77,-157,24,7.4], [86,-136,26,6.6], [92,-142,36,7.8,"plant"],
     [102,-134,22,8.8], [109,-158,27,7.5], [122,-165,30,6.5], [134,-202,19,9]]
-  for (const [x,z,h,w] of offices) {
+  for (const [x,z,h,w,crown] of offices) {
     const d = w * (0.77 + rand() * 0.54)
     const glass = rand() > 0.45 ? "#43576f" : "#485d6f"
+    if (crown === "terrace") {
+      // Set the top two storeys back from the river-facing corner; one continuous
+      // parapet outlines the terrace against the dark tower behind it.
+      const terrace = ground + h - 4.8
+      m.box(x, (ground + terrace) / 2, z, w, terrace - ground, d, glass)
+      m.box(x, terrace + 0.18, z, w, 0.36, d, "#6b7580")
+      m.box(x + w * 0.11, terrace + 2.4, z - d * 0.11, w * 0.64, 4.8, d * 0.68, glass)
+      continue
+    }
+    if (crown === "plant") {
+      // A brick-coloured acoustic screen encloses the rooftop plant. Its long,
+      // narrow cap reads in silhouette, even when the inset louvre band is lost.
+      const roof = ground + h - 1.4, screenX = x + w * 0.11
+      m.box(x, (ground + roof) / 2, z, w, roof - ground, d, glass)
+      m.box(screenX, roof + 1.40, z, w * 0.43, 2.8, d * 0.82, "#69625e")
+      m.box(screenX, roof + 1.94, z, w * 0.45, 0.52, d * 0.84, "#464e50")
+      m.box(screenX, roof + 2.92, z, w * 0.46, 0.24, d * 0.85, "#878077")
+      continue
+    }
     m.box(x, ground + h * 0.4, z, w, h * 0.8, d, glass)
     m.box(x - w * 0.05, ground + h * 0.9, z, w * 0.85, h * 0.2, d * 0.94, glass)
     m.box(x, ground + h + 0.43, z, w * 0.62, 0.86, d * 0.65, "#576168")
