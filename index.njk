@@ -1,29 +1,26 @@
 ---
 layout: layouts/home.njk
-eyebrow: home
+templateClass: tmpl-home london-home
+description: Jon Kuperman is a software engineer in London working on Codex and ChatGPT at OpenAI. Writing about JavaScript, compilers, and developer tools.
 eleventyNavigation:
   key: Home
   order: 1
 ---
 {%- set postCount = collections.posts | length %}
 
-<section class="hero" aria-labelledby="hero-title">
-  <div class="hero__inner">
-    <p class="hero__label">Developer tools. Ideas. People.</p>
-    <h1 class="hero__title" id="hero-title">Jon<br>Kuperman</h1>
-    <p class="hero__subtitle">Hacking on Codex and ChatGPT at OpenAI</p>
-    <div class="hero__links">
-      <a href="/blog/" class="hero__cta">Read the writing ↗</a>
-      <a href="/about/" class="hero__cta hero__cta--secondary">About me</a>
-    </div>
+<section class="london-hero" aria-labelledby="hero-title" data-london-scene>
+  <div class="london-hero__view">
+    <canvas class="london-hero__canvas" data-london-canvas aria-hidden="true"></canvas>
+    <button class="london-hero__motion" type="button" data-london-toggle hidden>Pause flight</button>
   </div>
-  <div class="hero__art" role="group" aria-label="Interactive code sculpture">
-    <div class="hero__stage">
-      <canvas class="hero__canvas" aria-hidden="true"></canvas>
-    </div>
-    <div class="hero__art-controls" hidden>
-      <button class="hero__reveal" type="button" aria-pressed="false">Reveal jk.</button>
-      <button class="hero__motion" type="button">Pause motion</button>
+
+  <div class="london-hero__inner">
+    <p class="london-hero__location">London, UK</p>
+    <h1 class="london-hero__title" id="hero-title">Jon <span>Kuperman</span></h1>
+    <p class="london-hero__intro">I work on Codex and ChatGPT at OpenAI.</p>
+    <div class="london-hero__links">
+      <a class="london-hero__writing" href="/blog/">Read my writing</a>
+      <a class="london-hero__about" href="/about/">About me</a>
     </div>
   </div>
 </section>
@@ -68,7 +65,7 @@ eleventyNavigation:
               <span class="whoiz-preview__caption">One domain. Different providers.</span>
             </span>
             {% else %}
-            <span class="project__crop"><img class="project__image" src="{{ project.image }}" alt="{{ project.imageAlt }}" loading="lazy" width="1600" height="1000"></span>
+            <span class="project__crop"><img class="project__image" src="{{ project.image }}" alt="{{ project.imageAlt }}" loading="lazy" decoding="async" fetchpriority="low" width="680" height="1000"></span>
             {% endif %}
           </span>
           <span class="project__body">

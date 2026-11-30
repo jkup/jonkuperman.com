@@ -13,7 +13,7 @@
     "name": "Daily Inspiration",
     "url": "https://daily.jonkuperman.com/",
     "description": "A daily experiment in generated art. Every image includes the prompt that made it.",
-    "image": "/img/projects/daily.webp",
+    "image": "/img/projects/daily-card.webp",
     "type": "daily",
     "featured": true,
     "preview": "daily",
