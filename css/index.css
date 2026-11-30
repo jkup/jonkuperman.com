@@ -1726,7 +1726,7 @@ body.tmpl-home .Layout--main {
 
 .london-home {
   --home-inset: clamp(24px, 6vw, 100px);
-  --home-edge: max(var(--home-inset), calc((100% - 1440px) / 2));
+  --home-edge: max(var(--home-inset), calc((100% - 1140px) / 2));
 }
 
 body.london-home .Layout--main {
@@ -1735,8 +1735,7 @@ body.london-home .Layout--main {
 }
 
 .home-content {
-  width: min(calc(100% - 2 * var(--home-inset)), 1140px);
-  margin-inline: auto;
+  margin-inline: var(--home-edge);
 }
 
 .home-content > .home-section:first-child { border-top: 0; }
