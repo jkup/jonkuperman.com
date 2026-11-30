@@ -184,6 +184,19 @@ void facadeMaterial(vec3 base, vec3 p, vec3 n, float seconds, out vec3 albedo, o
   bool asphalt = all(equal(pigment, vec3(50.0,61.0,70.0)));
   if (n.y > 0.75 && (paving || asphalt)) {
     surfGround(base, p.xz, paving, albedo, emission);
+    // Only the asphalt deck and its approaches receive the dipped beams.
+    if (asphalt && abs(p.x - 34.0) < 2.93 && p.z > -12.0 && p.z < 44.0 && p.y > 0.9) {
+      vec2 fromNose = p.xz - uBusFront.xy;
+      float ahead = dot(fromNose, uBusFront.zw);
+      if (ahead > 0.0 && ahead < 7.0) {
+        float across = dot(fromNose, vec2(uBusFront.w, -uBusFront.z));
+        vec2 lobes = (across + vec2(-0.47, 0.47)) / (0.29 + 0.15 * ahead);
+        vec2 beams = 1.0 - smoothstep(vec2(0.0), vec2(1.0), abs(lobes));
+        float reach = smoothstep(0.0, 1.15, ahead) * (1.0 - smoothstep(1.3, 7.0, ahead));
+        float wetSheen = 0.76 + 6.0 * emission.b;
+        emission += vec3(0.49, 0.42, 0.29) * dot(beams, vec2(1.0)) * reach * wetSheen;
+      }
+    }
     return;
   }
   if (tag == 59.0 && base.g > base.r && base.g > base.b) {

@@ -47,6 +47,7 @@ uniform mediump int uKind;
 uniform float uTime, uShadows, uMirror;
 uniform vec2 uInvSize;
 uniform sampler2D uDepth, uReflection;
+uniform vec4 uBusFront;
 ${cameraUniforms}
 ${surfaceGLSL}
 
@@ -402,7 +403,7 @@ export function createFlightRenderer(canvas,prepared,viewport=()=>domViewport(ca
   const gl=canvas.getContext("webgl",{alpha:false,antialias:false,depth:true,powerPreference:"low-power"})
   if (!gl) throw new Error("WebGL unavailable")
   const rayUniforms="uEye uRayCenter uRayX uRayY"
-  const scene=createProgram(gl,vertex,fragment,"uCamera uSun uKind uTurn uOffset uMirror uDepth uReflection uTime uShadows uInvSize uFerryStern uFerryTrail "+rayUniforms)
+  const scene=createProgram(gl,vertex,fragment,"uCamera uSun uKind uTurn uOffset uMirror uDepth uReflection uTime uShadows uInvSize uFerryStern uFerryTrail uBusFront "+rayUniforms)
   const mist=createProgram(gl,screenVertex,weatherFragment,"uScene uTime uReveal "+rayUniforms)
   const lampsPass=createProgram(gl,lightVertex,lightFragment,"uCamera uFocal uMirror")
   const lampTint=gl.getAttribLocation(lampsPass.program,"aColor")
@@ -471,8 +472,9 @@ export function createFlightRenderer(canvas,prepared,viewport=()=>domViewport(ca
   const traffic=routes.map(route=>{
     const key=route.kind+route.color
     if (!models.has(key)) models.set(key,upload(vehicle(route.kind,route.color)))
-    return {geometry:models.get(key),sample:pathSampler(route)}
+    return {kind:route.kind,geometry:models.get(key),sample:pathSampler(route)}
   })
+  const bus=traffic.find(car=>car.kind==="bus")
   const backdrop=makeMesh()
   backdrop.tri([-1,-1,0],[3,-1,0],[-1,3,0],"#66819e")
   const sky=upload(backdrop)
@@ -563,12 +565,18 @@ export function createFlightRenderer(canvas,prepared,viewport=()=>domViewport(ca
     texture(uniforms.uDepth,0,shadow.texture)
     // Both samplers must be detached from the current render target, even for shader branches that skip reading it.
     texture(uniforms.uReflection,1,reflected?shadow.texture:mirror.texture)
+    const busPose=bus?.sample(seconds)
+    if (busPose) {
+      const {position,yaw}=busPose
+      const dx=Math.sin(yaw),dz=Math.cos(yaw)
+      gl.uniform4f(uniforms.uBusFront,position[0]+2.366*dx,position[2]+2.366*dz,dx,dz)
+    }
     paint(sky,3)
     paint(city,0)
     paint(eye.geometry,5,eye.center,eye.yaw,seconds*.0063)
     paint(windows,4)
     for (const car of traffic) {
-      const {position,yaw}=car.sample(seconds)
+      const {position,yaw}=car===bus?busPose:car.sample(seconds)
       paint(car.geometry,5,position,yaw)
     }
     paint(launch,5,[ferry.x,ferryBerth.y,ferry.z],ferry.yaw)

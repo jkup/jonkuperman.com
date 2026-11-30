@@ -1200,7 +1200,7 @@ function riverfront(m) {
 
 function traffic() {
   const cabs = [
-    { x: 32.65, forward: true, kind: "bus", phase: 0.53, speed: 1.8, color: "#a43835" },
+    { x: 32.65, forward: true, kind: "bus", phase: 0.475, speed: 1.8, color: "#a43835" },
     { x: 35.35, forward: false, kind: "car", phase: 0.39, speed: 2.4, color: "#c9bda8" },
     { x: 32.65, forward: true, kind: "car", phase: 0.28, speed: 2.16, color: "#415160" },
   ]
