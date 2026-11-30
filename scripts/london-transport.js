@@ -133,6 +133,29 @@ export function vehicle(kind, color) {
   return mesh
 }
 
+// A two-car electric unit. Its lit saloons break at the doors and flexible gangway.
+export function commuterTrain() {
+  const mesh = makeMesh()
+  for (const car of [-1, 1]) {
+    const centre = car * 3.65
+    const nose = centre + car * 3.49
+    mesh.box(0, 0.80, centre, 1.52, 1.35, 6.99, "#6b7e88")
+    mesh.box(0, 1.53, centre, 1.40, 0.20, 6.83, "#a2aab0")
+    mesh.box(0, 0.99, nose, 1.48, 0.94, 0.10, "#b1975c")
+    mesh.box(0, 1.17, nose + car * 0.058, 1.24, 0.43, 0.03, "#30414b")
+    for (const side of [-1, 1]) {
+      sidePane(mesh, side, 0.765, centre - 3.28, centre + 3.28, 0.79, 1.41, "#354653")
+      for (let bay = 0; bay < 6; bay++) {
+        const back = centre - 3.15 + bay * 1.06
+        sidePane(mesh, side, 0.775, back, back + 0.85, 0.84, 1.36,
+          bay === (car < 0 ? 1 : 4) ? "#9d927d" : cabinLight)
+      }
+    }
+  }
+  mesh.box(0, 0.85, 0, 1.22, 1.14, 0.34, "#344049")
+  return mesh
+}
+
 export const ferryBerth = { x: -23, y: .065, z: 25.78, yaw: Math.PI / 2 }
 const firstFerryArrival = 36
 export const mooredFerryTime = firstFerryArrival + 4 // After the last propeller wash subsides.

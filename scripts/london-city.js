@@ -11,6 +11,7 @@ const lawn = "#344b40"
 const lampGold = "#ffd394"
 const ground = 0.82
 const tau = Math.PI * 2
+export const hungerfordTrack = { x: 111, deck: 3.5 }
 export const landingLight = [-23.85, 3.34, 27.64]
 
 // Four-sided stone or copper roofs, with E/W ridges aligned to the building below.
@@ -935,10 +936,13 @@ function distantLondon(m) {
   }
 }
 
-function footbridge(m, x) {
+function footbridge(m) {
+  const { x, deck } = hungerfordTrack
   // Hungerford's railway girder is flanked by the stayed pedestrian decks.
   // The white masts give the long eastern view a second, much finer silhouette.
-  m.box(x, 3.15, 16, 3.46, 0.7, 31, "#46565a")
+  m.box(x, deck - 0.35, 16, 3.46, 0.7, 31, "#46565a")
+  // The trains run straight onto the approach viaducts tucked into each bank.
+  for (const z of [-6.5, 38.5]) m.box(x, (ground + deck) / 2, z, 3.46, deck - ground, 14, "#756d64")
   for (const side of [-1, 1]) {
     const rail = x + side * 1.41
     m.box(rail, 3.91, 16, 0.13, 0.96, 31, "#535e63")
@@ -1232,7 +1236,7 @@ export function buildCity(mesh, makeMesh) {
   westminster(mesh)
   bridge(mesh, 34, true)
   bridge(mesh, -106, false)
-  footbridge(mesh, 111)
+  footbridge(mesh)
   bridge(mesh, 189, false)
   waterfrontDetails(mesh)
   riversideGardens(mesh)

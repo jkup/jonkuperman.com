@@ -1,8 +1,8 @@
 import { cameraMatrix, makeMesh } from "./london-geometry.js"
 import { surfaceGLSL } from "./london-surface.js"
 import { atmosphereGLSL } from "./london-atmosphere.js"
-import { landingLight } from "./london-city.js"
-import { ferryAt, ferryBerth, mooredFerryTime, vehicle, riverLaunch } from "./london-transport.js"
+import { hungerfordTrack, landingLight } from "./london-city.js"
+import { commuterTrain, ferryAt, ferryBerth, mooredFerryTime, vehicle, riverLaunch } from "./london-transport.js"
 import { clockVertices, generateWorld } from "./london-world.js"
 
 const vertex = `
@@ -550,6 +550,7 @@ export function createFlightRenderer(canvas,prepared,viewport=()=>domViewport(ca
     gl.bindFramebuffer(gl.FRAMEBUFFER,null)
     return true
   }
+  let train
   function cityPass(cam,seconds,reflected,ferry) {
     const target=reflected?mirror:film
     target.bind()
@@ -575,6 +576,12 @@ export function createFlightRenderer(canvas,prepared,viewport=()=>domViewport(ca
     paint(city,0)
     paint(eye.geometry,5,eye.center,eye.yaw,seconds*.0063)
     paint(windows,4)
+    // Both ends of this pass are hidden by the buildings on the approaches.
+    const trainTime = seconds % 112 - 25
+    if (Math.abs(trainTime) < 7) {
+      train ??= upload(commuterTrain())
+      paint(train,5,[hungerfordTrack.x,hungerfordTrack.deck,17 + 5.3 * trainTime])
+    }
     for (const car of traffic) {
       const {position,yaw}=car===bus?busPose:car.sample(seconds)
       paint(car.geometry,5,position,yaw)
