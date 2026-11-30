@@ -28,8 +28,12 @@ function taper(m, x, y, z, w, d, topW, topD, height, color) {
   m.quad(...hi, color)
 }
 
-function clock(m, x, y, z, nx, nz) {
-  const face = (u, v, depth) => [x + nz * u + nx * depth, y + v, z - nx * u + nz * depth]
+const clockFaces = [[0, 1], [1, 0], [0, -1], [-1, 0]]
+// Local U points to the viewer's right on every face, V toward twelve.
+const clockFace = (nx, nz) => (u, v, depth) =>
+  [12 + nz * u + nx * (2.94 + depth), 21.2 + v, -2 - nx * u + nz * (2.94 + depth)]
+
+function clock(m, face) {
   const disc = (radius, depth, color) => {
     const centre = face(0, 0, depth)
     for (let i = 0; i < 48; i++) {
@@ -65,17 +69,28 @@ function clock(m, x, y, z, nx, nz) {
     m.quad(tip(0.82,a-.010,0.034),tip(0.82,a+.010,0.034),
       tip(1.34,a+.010,0.034),tip(1.34,a-.010,0.034),"#dabe8e")
   }
-  // Ten past ten keeps the two hands legible even from far above the river.
-  const hand = (endX, endY, width) => {
-    const length = Math.hypot(endX, endY)
-    const dx = -endY / length * width
-    const dy = endX / length * width
-    m.quad(face(dx, dy, 0.065), face(-dx, -dy, 0.065),
-      face(endX - dx * 0.55, endY - dy * 0.55, 0.065), face(endX + dx * 0.55, endY + dy * 0.55, 0.065), "#283339")
-  }
-  hand(-0.88, 0.71, 0.13)
-  hand(1.19, 0.84, 0.115)
   disc(0.16, 0.081, "#9d865d")
+}
+
+let londonTime
+export function appendClockHands(mesh, epochMinute) {
+  londonTime ??= new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Europe/London", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+  })
+  const [hours, minutes] = londonTime.format(epochMinute * 60000).split(":").map(Number)
+  const hourAngle = (hours % 12 + minutes / 60) * tau / 12
+  const minuteAngle = minutes * tau / 60
+  for (const [nx, nz] of clockFaces) {
+    const face = clockFace(nx, nz)
+    const hand = (angle, length, width, depth) => {
+      const s = Math.sin(angle), c = Math.cos(angle)
+      const point = (across, along) => face(c * across + s * along, c * along - s * across, depth)
+      mesh.quad(point(-width, 0), point(width, 0), point(width * 0.55, length),
+        point(-width * 0.55, length), "#283339")
+    }
+    hand(hourAngle, 1.13, 0.13, 0.061)
+    hand(minuteAngle, 1.63, 0.115, 0.072)
+  }
 }
 
 function elizabethTower(m) {
@@ -100,8 +115,7 @@ function elizabethTower(m) {
     m.box(x + dx, 10.4, z + dz, 0.44, 17.2, 0.44, limestone)
   m.box(x, 18.15, z, 6.2, 0.68, 6.2, limestone)
   m.box(x, 21.2, z, 5.85, 5.6, 5.85, shadowStone)
-  for (const [nx, nz] of [[0, 1], [1, 0], [0, -1], [-1, 0]])
-    clock(m, x + nx * 2.94, 21.2, z + nz * 2.94, nx, nz)
+  for (const [nx, nz] of clockFaces) clock(m, clockFace(nx, nz))
   for (const dx of [-2.74, 2.74]) for (const dz of [-2.74, 2.74]) {
     m.box(x + dx, 21.14, z + dz, 0.34, 5.55, 0.34, limestone)
     taper(m, x + dx, 24.1, z + dz, 0.65, 0.65, 0.10, 0.10, 2.05, "#867d5d")
@@ -540,7 +554,7 @@ function terrace(m, lamps, x, z, width, depth, rand) {
   const total = widths.reduce((a, b) => a + b, 0)
   let cursor = x - width / 2
   const family = Math.floor(rand() * roofs.length)
-  const baseline = 5.4 + 3.8 * rand()
+  const baseline = (5.4 + 3.8 * rand()) * (x > 70 && z > 44 ? 0.62 : 1)
   for (let i = 0; i < count; i++) {
     const step = width * widths[i] / total
     const tx = cursor + step / 2
@@ -606,7 +620,7 @@ function terrace(m, lamps, x, z, width, depth, rand) {
 function courtyard(m, x, z, w, d, rand) {
   const wall = walls[Math.floor(rand() * walls.length)]
   const roof = roofs[Math.floor(rand() * roofs.length)]
-  const h = 6.9 + rand() * 3.45
+  const h = (6.9 + rand() * 3.45) * (x > 70 && z > 44 ? 0.62 : 1)
   const front = z + d * 0.19
   m.box(x, ground + h * 0.5, front, w, h, d * 0.56, wall)
   taper(m, x, ground + h, front, w + 0.2, d * 0.56 + 0.18, w - 2.1, d * 0.56 - 2.0, 1.6, roof)
@@ -703,7 +717,8 @@ function cityBlocks(m, lamps) {
           const width = part === parts - 1 ? remaining : remaining / (parts - part) * (0.75 + 0.45 * rand())
           const bx = edge + width / 2
           edge += width
-          const h = 5.4 + rand() * 6.6
+          const southBank = x > 100 && (z === 52 || z === 77)
+          const h = southBank ? 3.8 + rand() * 4.8 : 5.4 + rand() * 6.6
           const d = depth * (0.78 + rand() * 0.22)
           m.box(bx, ground + h / 2, z, width - 0.06, h, d, walls[Math.floor(rand() * walls.length)])
           const roof = roofs[(c + part) % roofs.length]
@@ -837,25 +852,42 @@ function distantLondon(m) {
       const w = 6.5 + rand() * 11, d = 6.0 + rand() * 8.5
       const z = bz + (rand() - 0.5) * 5.8
       const roof = roofs[Math.floor(rand() * roofs.length)]
-      const h = 4.9 + rand() * 6.7 + Math.max(0, Math.sin(x * 0.038 + row)) * 3.4
+      const southBank = row === 4 || row === 5
+      const h = (4.9 + rand() * 6.7 + Math.max(0, Math.sin(x * 0.038 + row)) * 3.4) * (southBank ? 0.65 : 1)
       m.box(x, ground + h / 2, z, w, h, d, skylineWall[Math.floor(rand() * skylineWall.length)])
       if (rand() < 0.49) m.roof(x, ground + h, z, w, 1.42, d, roof)
       else m.box(x + 0.42, ground + h + 0.52, z, w * 0.79, 1.04, d * 0.81, "#555c62")
       x += w + 1.5 + rand() * 2.9
     }
   }
-  const docklands = [[167,-22,29,8.4], [179,-27,25,8], [191,-50,35,8], [202,-37,27,8],
-    [217,-29,22,7], [229,-55,31,8], [259,68,32,10], [272,78,39,8], [286,64,30,7],
-    [318,57,24,7], [335,-25,32,8], [352,-33,39,7.5], [367,-49,25,7]]
-  for (const [x,z,h,w] of docklands) {
-    const d = w * (0.79 + rand() * 0.44)
-    m.box(x, ground + h * 0.46, z, w, h * 0.92, d, "#4b5f6f")
-    m.box(x, ground + h * 0.96, z, w * 0.87, h * 0.08, d * 0.87, "#475a6f")
-    if (h > 30) {
-      taper(m, x, ground + h, z, w * 0.85, d * 0.86, w * 0.15, d * 0.18, 2.7, "#6d7980")
-      m.sphere(x, ground + h + 2.82, z, 0.14, 0.15, 0.14, "#ff755c")
-    }
+  // The low terraces of the Southbank Centre sit just under the wheel's hub.
+  // A recessed gallery and a shallow folded roof read across the river.
+  m.box(56, 2.4, 57, 19, 3.2, 7.6, "#98948a")
+  m.box(56, 4.8, 57, 17.4, 1.65, 6.6, "#445866")
+  m.box(56, 5.75, 57, 18.4, 0.35, 7.2, "#a5a39a")
+  m.box(57.2, 6.8, 57.2, 12, 1.85, 4.8, "#7d817d")
+  m.roof(57.2, 7.73, 57.2, 12.4, 1.15, 5.1, "#8c9490")
+
+  // On the northern bank the City steps up from low shoulders to a handful
+  // of distinct crowns. Keep the upper half of the Eye against open sky.
+  for (const [x,z,h,w] of [[163,-20,17,10], [180,-31,24,7], [199,-46,22,8],
+    [218,-37,19,9], [234,-53,28,7], [335,-30,23,10], [367,-48,20,8]]) {
+    m.box(x, ground + h / 2, z, w, h, w * 0.88, "#4b5f6f")
+    m.box(x - 0.55, ground + h + 0.7, z, w * 0.77, 1.4, w * 0.70, "#606f78")
   }
+  // 20 Fenchurch Street flares out over its narrower base.
+  taper(m, 178, ground, -19, 7.3, 7.1, 10.4, 8.8, 22, "#596d6f")
+  taper(m, 178, ground + 22, -19, 10.4, 8.8, 9.6, 7.6, 3.1, "#70818a")
+
+  // Looking across Leadenhall's sloping glass face, the narrow service core
+  // stays vertical while the western edge retreats through the upper floors.
+  const foot = [[189,ground,-45], [202,ground,-45], [202,ground,-36], [189,ground,-36]]
+  const crown = [[197,35,-45], [202,35,-45], [202,35,-36], [197,35,-36]]
+  for (let i = 0; i < 4; i++) {
+    const next = (i + 1) % 4
+    m.quad(foot[i], crown[i], crown[next], foot[next], i === 3 ? "#6c828b" : "#43596f")
+  }
+  m.quad(crown[3], crown[2], crown[1], crown[0], "#839097")
   // The BT Tower breaks the older West End roofscape.
   m.cylinder(-92, ground, -157, 1.26, 1.19, 23.8, 12, "#888982")
   for (let i = 0; i < 5; i++) {
@@ -881,11 +913,18 @@ function distantLondon(m) {
       m.sphere(x, ground + h + 4.1, z, 0.13, 0.13, 0.13, "#ff755c")
     }
   }
-  // A glazed pinnacle beyond the eastern quays; the staggered blades end at
-  // different elevations and leave a fine opening through the crown.
-  const bx = 104, bz = -43
-  for (const [dx, dz, w, d, h] of [[-1.1, 0.1, 4.4, 6.8, 30.0], [1.8, -1.3, 3.8, 5.0, 26.8], [1.5, 1.4, 3.5, 3.0, 28.3]])
-    taper(m, bx + dx, ground, bz + dz, w, d, 0.14, 0.23, h, "#4b616f")
+  // London Bridge sits around the bend on the south bank. Each face of the
+  // Shard folds separately into the open crown, just to the right of the Eye.
+  const bx = 276, bz = 76
+  const glassBlades = [[-7.8,-3.6,49,"#536b6f"], [-2,-6.8,46,"#6a808b"], [6,-4.5,51,"#4d636f"],
+    [7.3,1.8,47,"#647c88"], [1.2,6.1,50,"#566d6f"], [-5.7,4.3,48,"#77909b"]]
+  const edgePoint = ([x,z], y, scale) => [bx + x * scale, y, bz + z * scale]
+  for (let i = 0; i < glassBlades.length; i++) {
+    const blade = glassBlades[i], next = glassBlades[(i + 1) % glassBlades.length]
+    const a = edgePoint(blade, 30, 0.47), b = edgePoint(next, 30, 0.47)
+    m.quad(edgePoint(blade, ground, 1), a, b, edgePoint(next, ground, 1), blade[3])
+    m.quad(a, edgePoint(blade, blade[2], 0.12), edgePoint(next, blade[2] - 3.2, 0.18), b, blade[3])
+  }
   // Thin tower crane in a distant yard, visible against the sky during descent.
   for (const [x,z,h] of [[-63,-103,21], [117,-111,28]]) {
     m.beam([x, ground, z], [x, h, z], 0.24, "#73736a")

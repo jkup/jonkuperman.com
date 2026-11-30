@@ -3,7 +3,7 @@ import { surfaceGLSL } from "./london-surface.js"
 import { atmosphereGLSL } from "./london-atmosphere.js"
 import { landingLight } from "./london-city.js"
 import { ferryAt, ferryBerth, mooredFerryTime, vehicle, riverLaunch } from "./london-transport.js"
-import { generateWorld } from "./london-world.js"
+import { clockVertices, generateWorld } from "./london-world.js"
 
 const vertex = `
 precision highp float;
@@ -14,6 +14,7 @@ uniform vec4 uTurn;
 uniform float uMirror;
 uniform mediump int uKind;
 varying vec3 world, normal, tint, sunCoord;
+varying mediump float bankHaze;
 
 vec3 turn(vec3 p) {
   p.xy = mat2(uTurn.z, uTurn.w, -uTurn.w, uTurn.z) * p.xy;
@@ -25,6 +26,8 @@ void main() {
   normal = turn(aNormal);
   tint = aColor;
   sunCoord = (uSun * vec4(world, 1.0)).xyz * 0.5 + 0.5;
+  // A low veil beyond the South Bank separates the far roofs from the Eye.
+  bankHaze = smoothstep(82., 210., world.x) * smoothstep(28., 63., world.z) * .32;
   gl_Position = uKind == 3 ? vec4(aPosition.xy,0.99999,1.0)
     : uCamera * vec4(world.x,world.y*uMirror,world.z,1.0);
 }`
@@ -39,6 +42,7 @@ vec3 sightline(vec2 uv) {
 const fragment = `
 precision highp float;
 varying vec3 world, normal, tint, sunCoord;
+varying mediump float bankHaze;
 uniform mediump int uKind;
 uniform float uTime, uShadows, uMirror;
 uniform vec2 uInvSize;
@@ -171,6 +175,7 @@ void main() {
   float air=1.-exp(-max(0.,travel-54.)*.0031);
   vec3 horizon=mix(vec3(.28,.35,.43),vec3(.59,.46,.39),smoothstep(.13,.84,-ray.z));
   color=mix(color,horizon,air*.86);
+  color=mix(color,vec3(.38,.46,.56),bankHaze);
   gl_FragColor=vec4(color,min(.998,travel/550.));
 }`
 
@@ -450,7 +455,8 @@ export function createFlightRenderer(canvas,prepared,viewport=()=>domViewport(ca
     gl.uniform3f(u.uRayY,...cam.rayY)
   }
   const world=prepared || generateWorld()
-  const {lamps,routes,wheel}=world
+  const {lamps,routes,wheel,clockOffset}=world
+  let clockMinute=world.clockMinute
   const city=uploadData(world.city),river=upload(waterMesh()),launch=upload(riverLaunch())
   const eye={center:wheel.center,yaw:wheel.yaw || 0,geometry:uploadData(wheel.vertices)}
   const pane=makeMesh()
@@ -511,7 +517,8 @@ export function createFlightRenderer(canvas,prepared,viewport=()=>domViewport(ca
   gl.uniformMatrix4fv(uniforms.uSun,false,sunlight)
   gl.uniformMatrix4fv(uniforms.uCamera,false,sunlight)
   gl.uniform1f(uniforms.uMirror,1)
-  paint(city,6)
+  // The shallow hands move over illuminated glass; exclude them from the baked shadows.
+  paint({buffer:city.buffer,count:clockOffset/9},6)
   paint(eye.geometry,6,eye.center,eye.yaw)
   shadow.releaseBuffer()
   const mirror=renderTarget(gl,true), film=renderTarget(gl,true), weather=renderTarget(gl)
@@ -612,6 +619,14 @@ export function createFlightRenderer(canvas,prepared,viewport=()=>domViewport(ca
   resize()
   return {
     resize,draw,
+    updateClock(minute) {
+      if (minute===clockMinute) return false
+      gl.bindBuffer(gl.ARRAY_BUFFER,city.buffer)
+      gl.bufferSubData(gl.ARRAY_BUFFER,clockOffset*4,clockVertices(minute))
+      clockMinute=minute
+      lastReflection=-Infinity
+      return true
+    },
     easeGpuLoad() {
       if(pixelScale<=.62) return
       pixelScale=Math.max(.62,pixelScale*.83)
@@ -676,7 +691,8 @@ export function createFlightPlayer(canvas, report, prepared, initialSeconds=0) {
         prepared=null
         dirty=true
       }
-      if (renderer.resize() || dirty) {
+      const clockChanged=renderer.updateClock(Math.floor(Date.now()/60000))
+      if (renderer.resize() || dirty || (clockChanged && !state.playing)) {
         paint()
         dirty=false
       }

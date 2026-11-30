@@ -11,6 +11,7 @@ function startFlight(scene) {
   let overviewId = playing ? 0 : 1
   let tryOffscreen = canUseWorker && typeof canvas.transferControlToOffscreen === "function"
   let starting = false, updateBackend = null, resumeSeconds = 0
+  let clockTimer
 
   function ready(value) {
     if (value) canvas.dataset.ready = ""
@@ -119,6 +120,8 @@ function startFlight(scene) {
 
   function sync() {
     const view = state()
+    clearTimeout(clockTimer)
+    if (view.visible) clockTimer = setTimeout(sync, 60000 - Date.now() % 60000)
     if (updateBackend) { updateBackend(view); return }
     if (starting || !view.visible) return
     starting = true

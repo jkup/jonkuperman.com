@@ -1,4 +1,4 @@
-import { generateWorld } from "./london-world.js"
+import { clockVertices, generateWorld } from "./london-world.js"
 import { makeMesh } from "./london-geometry.js"
 import { ferryBerth, riverLaunch } from "./london-transport.js"
 
@@ -60,7 +60,7 @@ function windowColor(horizontal, vertical, family, salt) {
   return windowTones[choice < 96 ? 3 : 4]
 }
 
-function rasterize(a, b, c, color, family, salt, image, depth) {
+function rasterize(a, b, c, color, family, salt, image, depth, savePixel) {
   const { width, height, data } = image
   const dx1 = b[0] - a[0], dx2 = c[0] - a[0]
   const dy1 = b[1] - a[1], dy2 = c[1] - a[1]
@@ -85,6 +85,7 @@ function rasterize(a, b, c, color, family, salt, image, depth) {
       // Z/W is affine in screen space. Recover eye distance separately for fog.
       const z = a[2] + u * dzB + v * dzC
       if (z >= depth[p]) continue
+      if (savePixel) savePixel(p)
       depth[p] = z
       const distance = 1 / (a[3] + u * dwB + v * dwC)
       const haze = Math.max(0, Math.min(0.83, (distance - 50) * 0.0031))
@@ -128,7 +129,7 @@ function nightColor(vertices, i, kind, offset) {
   ]
 }
 
-function drawMesh(vertices, offset, kind, matrix, image, depth) {
+function drawMesh(vertices, offset, kind, matrix, image, depth, savePixel) {
   for (let i = 0; i < vertices.length; i += 27) {
     const nx = vertices[i + 3], nz = vertices[i + 5]
     const material = Math.round(255 * vertices[i + 8])
@@ -161,7 +162,7 @@ function drawMesh(vertices, offset, kind, matrix, image, depth) {
       point[5] *= w
     }
     const color = nightColor(vertices, i, kind, offset)
-    for (let j = 1; j + 1 < polygon.length; j++) rasterize(polygon[0], polygon[j], polygon[j + 1], color, family, salt, image, depth)
+    for (let j = 1; j + 1 < polygon.length; j++) rasterize(polygon[0], polygon[j], polygon[j + 1], color, family, salt, image, depth, savePixel)
   }
 }
 
@@ -220,36 +221,63 @@ function orientMesh(vertices, yaw) {
 export function createFallback(canvas, prepared) {
   const ctx = canvas.getContext("2d", { alpha: false })
   if (!ctx) return null
-  const { city, wheel, lamps } = prepared || generateWorld()
+  const { city, wheel, lamps, clockOffset } = prepared || generateWorld()
   const origin = [0, 0, 0]
   const ferry = orientMesh(riverLaunch().toFloat32Array(), ferryBerth.yaw)
-  const layers = [[riverLights(), origin, "water"], [city, origin, "city"],
+  const layers = [[riverLights(), origin, "water"], [city.subarray(0, clockOffset), origin, "city"],
     [orientMesh(wheel.vertices, wheel.yaw), wheel.center, "wheel"],
     [ferry, [ferryBerth.x, ferryBerth.y, ferryBerth.z], "ferry"], [litWindows(lamps), origin, "lamp"]]
-  let drawnMatrix
+  let drawnMatrix, drawnMinute, image, depth, rgba
+  // Only the handful of pixels under the hands need their colour and depth restored.
+  const covered = []
   return matrix => {
     const w = canvas.clientWidth, h = canvas.clientHeight
     if (!w || !h) return
     const scale = Math.min(window.devicePixelRatio || 1, 1.5, 1280 / w, Math.sqrt(800000 / (w * h)))
     const width = Math.max(1, Math.round(w * scale))
     const height = Math.max(1, Math.round(h * scale))
-    if (width === canvas.width && height === canvas.height && drawnMatrix &&
-        matrix.every((n, i) => n === drawnMatrix[i])) return
-    canvas.width = width
-    canvas.height = height
-    const sky = ctx.createLinearGradient(0, 0, 0, height)
-    sky.addColorStop(0, "#172943")
-    sky.addColorStop(0.21, "#3c536f")
-    sky.addColorStop(0.38, "#7d798c")
-    sky.addColorStop(0.50, "#b59492")
-    sky.addColorStop(0.67, "#747987")
-    sky.addColorStop(1, "#475568")
-    ctx.fillStyle = sky
-    ctx.fillRect(0, 0, width, height)
-    const image = ctx.getImageData(0, 0, width, height)
-    const depth = new Float32Array(width * height).fill(Infinity)
-    for (const [vertices, offset, kind] of layers) drawMesh(vertices, offset, kind, matrix, image, depth)
-    ctx.putImageData(image, 0, 0)
-    drawnMatrix = matrix.slice()
+    const minute = Math.floor(Date.now() / 60000)
+    const sameView = width === canvas.width && height === canvas.height && drawnMatrix &&
+      matrix.every((n, i) => n === drawnMatrix[i])
+    if (sameView && drawnMinute === minute) return
+    let first = width * height, last = -1
+    if (sameView) {
+      for (let i = covered.length - 3; i >= 0; i -= 3) {
+        const p = covered[i]
+        rgba[p] = covered[i + 1]
+        depth[p] = covered[i + 2]
+        first = Math.min(first, p)
+        last = Math.max(last, p)
+      }
+    } else {
+      canvas.width = width
+      canvas.height = height
+      const sky = ctx.createLinearGradient(0, 0, 0, height)
+      sky.addColorStop(0, "#172943")
+      sky.addColorStop(0.21, "#3c536f")
+      sky.addColorStop(0.38, "#7d798c")
+      sky.addColorStop(0.50, "#b59492")
+      sky.addColorStop(0.67, "#747987")
+      sky.addColorStop(1, "#475568")
+      ctx.fillStyle = sky
+      ctx.fillRect(0, 0, width, height)
+      image = ctx.getImageData(0, 0, width, height)
+      rgba = new Uint32Array(image.data.buffer)
+      depth = new Float32Array(width * height).fill(Infinity)
+      for (const [vertices, offset, kind] of layers) drawMesh(vertices, offset, kind, matrix, image, depth)
+      drawnMatrix = matrix.slice()
+    }
+    covered.length = 0
+    drawMesh(clockVertices(minute), origin, "city", matrix, image, depth, p => {
+      covered.push(p, rgba[p], depth[p])
+      first = Math.min(first, p)
+      last = Math.max(last, p)
+    })
+    if (!sameView) ctx.putImageData(image, 0, 0)
+    else if (last >= first) {
+      const top = Math.floor(first / width)
+      ctx.putImageData(image, 0, 0, 0, top, width, Math.floor(last / width) - top + 1)
+    }
+    drawnMinute = minute
   }
 }

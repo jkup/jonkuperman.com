@@ -21,11 +21,13 @@ function normalize(v) {
 
 const palette = new Map()
 function rgb(hex) {
-  if (!palette.has(hex)) {
+  let color = palette.get(hex)
+  if (!color) {
     const value = Number.parseInt(hex.slice(1), 16)
-    palette.set(hex, [(value >> 16) / 255, ((value >> 8) & 255) / 255, (value & 255) / 255])
+    color = [(value >> 16) / 255, ((value >> 8) & 255) / 255, (value & 255) / 255]
+    palette.set(hex, color)
   }
-  return palette.get(hex)
+  return color
 }
 
 const circles = new Map()
@@ -42,8 +44,8 @@ function circle(sides) {
 // Flat-shaded triangles. Vertex layout is XYZ, normal XYZ, sRGB, all float32.
 // For two-sided surfaces authored with tri/quad, use gl_FrontFacing to orient
 // the normal toward the camera. The solid primitives wind counterclockwise outside.
-export function makeMesh() {
-  let vertices = new Float32Array(27 * 32)
+export function makeMesh(initialTriangles = 32) {
+  let vertices = new Float32Array(27 * initialTriangles)
   let used = 0
 
   function writeVertex(point, nx, ny, nz, tint) {
@@ -65,7 +67,7 @@ export function makeMesh() {
     let nx = abY * acZ - abZ * acY
     let ny = abZ * acX - abX * acZ
     let nz = abX * acY - abY * acX
-    const length = Math.hypot(nx, ny, nz)
+    const length = Math.sqrt(nx * nx + ny * ny + nz * nz)
     if (length < 1e-9) return
     const tint = rgb(color)
     if (used + 27 > vertices.length) {
