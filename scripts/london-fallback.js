@@ -1,3 +1,4 @@
+import { quayWalkAt, quayWalkers } from "./london-promenade.js"
 import { clockVertices, generateWorld } from "./london-world.js"
 import { makeMesh } from "./london-geometry.js"
 import { ferryBerth, riverLaunch } from "./london-transport.js"
@@ -224,7 +225,10 @@ export function createFallback(canvas, prepared) {
   const { city, wheel, lamps, clockOffset } = prepared || generateWorld()
   const origin = [0, 0, 0]
   const ferry = orientMesh(riverLaunch().toFloat32Array(), ferryBerth.yaw)
+  const walk = quayWalkAt({x:ferryBerth.x, dx:1})
+  const walkers = orientMesh(quayWalkers(walk.step).toFloat32Array(), walk.yaw)
   const layers = [[riverLights(), origin, "water"], [city.subarray(0, clockOffset), origin, "city"],
+    [walkers, walk.position, "city"],
     [orientMesh(wheel.vertices, wheel.yaw), wheel.center, "wheel"],
     [ferry, [ferryBerth.x, ferryBerth.y, ferryBerth.z], "ferry"], [litWindows(lamps), origin, "lamp"]]
   let drawnMatrix, drawnMinute, image, depth, rgba

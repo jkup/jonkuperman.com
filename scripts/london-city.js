@@ -1,3 +1,4 @@
+import { waitingPassenger } from "./london-promenade.js"
 // The city, river and traffic share one world coordinate system. The bank is at y = 0.82.
 const stone = "#aa967a"
 const limestone = "#d0b992"
@@ -1006,52 +1007,6 @@ function embankmentLight(m, x, y, z) {
   m.cylinder(x, y - 0.24, z, 0.085, 0.18, 0.10, 6, iron)
   m.cylinder(x, y - 0.14, z, 0.12, 0.18, 0.28, 6, lampGold)
   m.cylinder(x, y + 0.14, z, 0.22, 0.045, 0.15, 6, iron)
-}
-
-function waitingPassenger(m, x, z, height, coat, trousers, carryingBag) {
-  // Coordinates are in metres above the float. Both passengers look out along
-  // the river, at slightly different angles to the incoming launch.
-  const yaw = carryingBag ? -1.07 : -0.63
-  const c = Math.cos(yaw), s = Math.sin(yaw)
-  function p(u, v, w) {
-    return [x + height * (u * c + w * s), 0.70 + v * height, z + height * (-u * s + w * c)]
-  }
-  const shoe = "#383439", skin = carryingBag ? "#aa8069" : "#bc9478"
-  for (const side of [-1, 1]) {
-    const shift = side === 1 ? 0.035 : -0.027
-    const ankle = p(side * 0.069, 0.058, shift)
-    m.beam(ankle, p(side * 0.055, 0.42, 0), 0.081 * height, trousers)
-    m.beam(p(side * 0.069, 0.030, shift - 0.04), p(side * 0.069, 0.030, shift + 0.062), 0.057 * height, shoe)
-  }
-  const hem = carryingBag ? 0.32 : 0.45
-  const coatRing = (v, width, depth) => [
-    p(-width * 0.7, v, -depth), p(-width, v, -depth * 0.35), p(-width, v, depth * 0.52),
-    p(-width * 0.65, v, depth), p(width * 0.65, v, depth), p(width, v, depth * 0.52),
-    p(width, v, -depth * 0.35), p(width * 0.7, v, -depth),
-  ]
-  const rings = [coatRing(hem, 0.124, 0.081), coatRing(0.59, 0.105, 0.075),
-    coatRing(0.79, 0.132, 0.077), coatRing(0.83, 0.055, 0.045)]
-  for (let i = 1; i < rings.length; i++) {
-    for (let j = 0; j < 8; j++) {
-      const k = (j + 1) % 8
-      m.quad(rings[i - 1][j], rings[i - 1][k], rings[i][k], rings[i][j], coat)
-    }
-  }
-  for (const side of [-1, 1]) {
-    const shoulder = p(side * 0.114, 0.767, 0)
-    const elbow = p(side * 0.146, 0.614, 0.007)
-    const hand = p(side * 0.137, carryingBag && side === 1 ? 0.46 : 0.54, 0.065)
-    m.beam(shoulder, elbow, 0.061 * height, coat)
-    m.beam(elbow, hand, 0.052 * height, coat)
-    if (carryingBag && side === 1) {
-      m.beam(hand, p(0.143, 0.409, 0.061), 0.018 * height, "#765940")
-      m.beam(p(0.145, 0.374, -0.012), p(0.145, 0.374, 0.136), 0.080 * height, "#855f44")
-    }
-  }
-  m.cylinder(...p(0, 0.805, 0.006), 0.034 * height, 0.035 * height, 0.060 * height, 8, skin)
-  m.sphere(...p(0, 0.905, 0.014), 0.057 * height, 0.079 * height, 0.061 * height, skin)
-  m.sphere(...p(0, 0.945, 0.001), 0.063 * height, 0.055 * height, 0.065 * height,
-    carryingBag ? "#483837" : "#63544d")
 }
 
 function ferryLanding(m) {

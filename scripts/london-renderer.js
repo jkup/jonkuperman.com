@@ -1,3 +1,4 @@
+import { quayWalkAt, quayWalkers } from "./london-promenade.js"
 import { cameraMatrix, makeMesh } from "./london-geometry.js"
 import { surfaceGLSL } from "./london-surface.js"
 import { atmosphereGLSL } from "./london-atmosphere.js"
@@ -475,6 +476,12 @@ export function createFlightRenderer(canvas,prepared,viewport=()=>domViewport(ca
     return {kind:route.kind,geometry:models.get(key),sample:pathSampler(route)}
   })
   const bus=traffic.find(car=>car.kind==="bus")
+  const walkerPoses=new Map()
+  function paintWalkers(walk) {
+    if (!walk) return
+    if (!walkerPoses.has(walk.step)) walkerPoses.set(walk.step,upload(quayWalkers(walk.step)))
+    paint(walkerPoses.get(walk.step),5,walk.position,walk.yaw)
+  }
   const backdrop=makeMesh()
   backdrop.tri([-1,-1,0],[3,-1,0],[-1,3,0],"#66819e")
   const sky=upload(backdrop)
@@ -582,6 +589,7 @@ export function createFlightRenderer(canvas,prepared,viewport=()=>domViewport(ca
       train ??= upload(commuterTrain())
       paint(train,5,[hungerfordTrack.x,hungerfordTrack.deck,17 + 5.3 * trainTime])
     }
+    paintWalkers(quayWalkAt(ferry))
     for (const car of traffic) {
       const {position,yaw}=car===bus?busPose:car.sample(seconds)
       paint(car.geometry,5,position,yaw)
