@@ -33,19 +33,31 @@ eleventyNavigation:
       <h2 class="home-section__title" id="h-writing">Selected writing</h2>
       <a href="/blog/" class="home-section__link">Browse all {{ postCount }} posts <span aria-hidden="true">↗</span></a>
     </div>
-    <ul class="recent-writing">
-      {%- for post in collections.posts | selectPosts(homepage.selectedWriting) %}
-      <li class="recent-writing__item{% if loop.first %} recent-writing__item--lead{% endif %}">
-        <a href="{{ post.url | url }}" class="recent-writing__link">
-          <span class="recent-writing__meta">{% if loop.first %}<span>A technical guide</span>{% endif %}<time datetime="{{ post.date | htmlDateString }}">{{ post.date | readableDate }}</time></span>
-          <h3 class="recent-writing__title">{{ post.data.title }}</h3>
-          {% set summary = writingSummaries[post.fileSlug] or post.data.description %}
-          {% if summary %}<p class="recent-writing__summary">{{ summary }}</p>{% endif %}
-          {% if loop.first %}<span class="recent-writing__read">Read the article <span aria-hidden="true">↗</span></span>{% endif %}
+    {% set feature = homepage.featuredWriting -%}
+    {% set lead = collections.posts | selectPosts([feature.slug]) | first -%}
+    <div class="recent-writing">
+      <article class="recent-writing__item--lead">
+        <a href="{{ lead.url | url }}" class="recent-writing__link" aria-labelledby="featured-writing-title">
+          <img class="recent-writing__image" src="{{ feature.image | url }}" alt="{{ feature.imageAlt }}" width="960" height="540" loading="lazy" decoding="async" fetchpriority="low">
+          <span class="recent-writing__meta"><span>{{ feature.type }}</span><time datetime="{{ lead.date | htmlDateString }}">{{ lead.date | readableDate }}</time></span>
+          <h3 class="recent-writing__title" id="featured-writing-title">{{ lead.data.title }}</h3>
+          <p class="recent-writing__summary">{{ feature.excerpt }}</p>
+          <span class="recent-writing__read">{{ feature.cta }} <span aria-hidden="true">↗</span></span>
         </a>
-      </li>
-      {%- endfor %}
-    </ul>
+      </article>
+      <ul class="recent-writing__list">
+        {%- for post in collections.posts | selectPosts(homepage.selectedWriting) %}
+        <li class="recent-writing__item">
+          <a href="{{ post.url | url }}" class="recent-writing__link">
+            <time class="recent-writing__meta" datetime="{{ post.date | htmlDateString }}">{{ post.date | readableDate }}</time>
+            <h3 class="recent-writing__title">{{ post.data.title }}</h3>
+            {% set summary = writingSummaries[post.fileSlug] or post.data.description %}
+            {% if summary %}<p class="recent-writing__summary">{{ summary }}</p>{% endif %}
+          </a>
+        </li>
+        {%- endfor %}
+      </ul>
+    </div>
   </section>
 
   <section class="home-section" aria-labelledby="h-projects">
