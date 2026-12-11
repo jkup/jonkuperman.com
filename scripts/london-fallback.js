@@ -95,9 +95,9 @@ function rasterize(a, b, c, color, family, salt, image, depth, savePixel) {
         const vertical = (a[5] + u * dvB + v * dvC) * distance
         surface = windowColor(horizontal, vertical, family, salt) || color
       }
-      data[p * 4] = surface[0] + (175 - surface[0]) * haze
-      data[p * 4 + 1] = surface[1] + (95 - surface[1]) * haze
-      data[p * 4 + 2] = surface[2] + (116 - surface[2]) * haze
+      data[p * 4] = surface[0] + (111 - surface[0]) * haze
+      data[p * 4 + 1] = surface[1] + (120 - surface[1]) * haze
+      data[p * 4 + 2] = surface[2] + (151 - surface[2]) * haze
       data[p * 4 + 3] = 255
     }
   }
@@ -254,20 +254,20 @@ export function createFallback(canvas, prepared) {
       canvas.width = width
       canvas.height = height
       const sky = ctx.createLinearGradient(0, 0, 0, height)
-      sky.addColorStop(0, "#101d42")
-      sky.addColorStop(0.21, "#514677")
-      sky.addColorStop(0.38, "#df7c82")
-      sky.addColorStop(0.50, "#ffaf6c")
-      sky.addColorStop(1, "#32285a")
+      sky.addColorStop(0, "#121d36")
+      sky.addColorStop(0.21, "#464e6d")
+      sky.addColorStop(0.38, "#908099")
+      sky.addColorStop(0.50, "#d69a87")
+      sky.addColorStop(1, "#253953")
       ctx.fillStyle = sky
       ctx.fillRect(0, 0, width, height)
       const x = width * sunUV[0], y = height * (1 - sunUV[1])
       const radius = height * focalRatio * .024
       const sun = ctx.createRadialGradient(x, y, radius, x, y, 14 * radius)
-      sun.addColorStop(0, "#fffce2")
-      sun.addColorStop(.01, "#fff67e")
-      sun.addColorStop(.28, "#ffbb45ba")
-      sun.addColorStop(1, "#ff986600")
+      sun.addColorStop(0, "#f7dfc8")
+      sun.addColorStop(.02, "#f2bc98")
+      sun.addColorStop(.28, "#ffbe95a8")
+      sun.addColorStop(1, "#f9a29000")
       ctx.fillStyle = sun
       ctx.fillRect(0, 0, width, height)
       image = ctx.getImageData(0, 0, width, height)

@@ -34,6 +34,7 @@ void main() {
 
 const cameraUniforms = `
 uniform vec3 uEye, uRayCenter, uRayX, uRayY;
+uniform float uSunlight;
 vec3 sightline(vec2 uv) {
   vec2 ndc = uv * 2.0 - 1.0;
   return normalize(uRayCenter + ndc.x*uRayX + ndc.y*uRayY);
@@ -113,8 +114,7 @@ void main() {
     float path=exp(-abs(across+bend.x*3.)*14.)*shore;
     float ripple=surfNoise(world.xz*vec2(6.2,1.5)+vec2(-uTime*.92,0.));
     float sparkle=smoothstep(.54,.83,ripple+.039*sin(world.x*19.-uTime));
-    color+=vec3(1.,.42,.13)*path*(.24+sparkle*.72);
-    color+=vec3(1.,.84,.4)*path*path*sparkle;
+    color+=uSunlight*path*(vec3(1.,.42,.13)*(.24+sparkle*.72)+vec3(1.,.84,.4)*path*sparkle);
   } else {
     vec3 base=tint, litWindows=vec3(0);
     if(uKind==0) facadeMaterial(tint,world,n,uTime,base,litWindows);
@@ -146,14 +146,18 @@ void main() {
     float groundSky=exp(-.38*max(world.y-.75,0.))*(1.-.48*sun);
     color*=1.-.18*groundSky;
     color+=litWindows*vec3(1.43,1.22,1.);
-    float amber=max(materialIs(tint,vec3(255,211,148)),materialIs(tint,vec3(255,219,161)));
+    float dial=materialIs(tint,vec3(255,219,161));
+    float amber=max(materialIs(tint,vec3(255,211,148)),dial);
     float ice=materialIs(tint,vec3(213,239,243)),red=materialIs(tint,vec3(255,75,52));
     color=mix(color,vec3(1.,.88,.62),amber);
+    // Backlit glass carries through the first bank of mist.
+    color+=vec3(.33,.21,.035)*dial*smoothstep(95.,135.,travel);
     color=mix(color,vec3(.60,.89,1.),ice);
     color=mix(color,vec3(1.,.23,.13),red);
     if(uKind==5 && world.y>6.) {
       // The Eye's capsules and rim are lit in a cooler white than the quays.
-      color+=vec3(.14,.28,.50)*smoothstep(10.8,12.4,length(world-vec3(48.8,15.6,40.5)));
+      color+=mix(vec3(.17,.26,.32),vec3(.14,.28,.50),uSunlight)
+        *smoothstep(10.8,12.4,length(world-vec3(48.8,15.6,40.5)));
     }
     if(uKind==4){
       float phase=surfHash(floor(world.xz*.5+.1))*37.;
@@ -167,8 +171,9 @@ void main() {
   // Cool air in the streets, then increasingly warm backlight on each
   // successive roofline. Keep the silhouettes of the nearest spires crisp.
   vec3 haze=mix(vec3(.18,.265,.55),vec3(.65,.39,.49),air);
+  haze=mix(vec3(.22,.33,.45)+air*.17,haze,uSunlight);
   color=mix(color,haze,air*.92+bankHaze*.4);
-  color+=vec3(.97,.48,.105)*sunbeam*(.047+air*.78);
+  color+=vec3(.97,.48,.105)*sunbeam*(.047+air*.78)*uSunlight;
   gl_FragColor=vec4(color,min(.998,travel/550.));
 }`
 
@@ -193,7 +198,7 @@ void main(){
   // visibility comes from the depth channel, so the spires cut into the rays.
   vec2 delta=uSunUV-uv;
   float radial=length(delta*vec2(length(uRayX),length(uRayY)));
-  float haze=(1.-smoothstep(.02,.36,radial))*smoothstep(26.,160.,limit);
+  float haze=(1.-smoothstep(.02,.36,radial))*smoothstep(26.,160.,limit)*uSunlight;
   if(haze>.001) {
     float exposure=0.;
     for(int i=0;i<18;i++) {
@@ -263,13 +268,14 @@ void main(){
   gl_FragColor=vec4(clamp(c+(grain-.5)*.0032,0.,1.),1.);
 }`
 
+function smooth(min,max,x) {
+  const t = Math.min(1, Math.max(0,(x-min)/(max-min)))
+  return t*t*(3-2*t)
+}
+
 // The eastern bend is shared with the quays and city blocks around Hungerford Bridge.
 function waterMesh() {
   const m = makeMesh()
-  const smooth = (min,max,x) => {
-    const t = Math.min(1, Math.max(0,(x-min)/(max-min)))
-    return t*t*(3-2*t)
-  }
   const bank = x => 33*smooth(96,236,x) - 12*smooth(298,448,x)
   for (let x=-900; x<900; x+=6) {
     const a=bank(x), b=bank(x+6)
@@ -304,15 +310,19 @@ const flightDuration=12
 export function flightCamera(width,height,t,overview=false) {
   // Enter the shot already travelling, banking out over the river. Vertical
   // motion settles first, leaving a slow lateral glide along the embankment.
-  const p=overview?1:Math.min(1,Math.max(0,t/flightDuration))
-  const approach=(1-p)**2*(1+.82*p)
+  const elapsed=overview?flightDuration:t
+  const p=Math.min(1,Math.max(0,elapsed/flightDuration))
+  const approach=(1-p)**2*(1+1.03*p)
   const reveal=1-approach
+  // A single break in the cloud lights the crossing. The still view uses
+  // the same soft light as the landing, regardless of the animation clock.
+  const sunlight=smooth(1.25,5.6,elapsed)*(1-.79*smooth(7.3,flightDuration,elapsed))
   const compact=width<=768
   const aspect=width/height
   const minTan=(compact ? .40 : .625)/aspect
   const tan=reveal*Math.max(.355,minTan)+approach*Math.max(.426,minTan)
   const drift=Math.sin(t*.024)
-  const eye=[-80-approach*27+drift*2.4,13.6+29.4*approach**1.35,27+approach*29+drift*2.2]
+  const eye=[-80-approach*27+drift*2.4,13.6+36*approach**1.45,27+approach*29+drift*2.2]
   const target=[12,13+approach*5,compact?13:8]
   const norm=a=>{const d=Math.hypot(...a);return a.map(v=>v/d)}
   const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2]
@@ -331,7 +341,7 @@ export function flightCamera(width,height,t,overview=false) {
   const rayX=r.map(v=>v*tan*aspect),rayY=u.map(v=>v*tan)
   const depth=dot(f,sunrise)
   const sunUV=[.5+.5*dot(xs,sunrise)/depth,.5+.5*dot(ys,sunrise)/depth]
-  return {matrix,reveal,eye,rayX,rayY,sunUV,focalRatio:.5/tan,rayCenter:f.map((v,i)=>v-shift*rayX[i])}
+  return {matrix,reveal,sunlight,eye,rayX,rayY,sunUV,focalRatio:.5/tan,rayCenter:f.map((v,i)=>v-shift*rayX[i])}
 }
 
 function pathSampler(route) {
@@ -416,7 +426,7 @@ const domViewport = canvas => ({
 export function createFlightRenderer(canvas,prepared,viewport=()=>domViewport(canvas)) {
   const gl=canvas.getContext("webgl",{alpha:false,antialias:false,depth:true,powerPreference:"low-power"})
   if (!gl) throw new Error("WebGL unavailable")
-  const rayUniforms="uEye uRayCenter uRayX uRayY"
+  const rayUniforms="uEye uRayCenter uRayX uRayY uSunlight"
   const scene=createProgram(gl,vertex,fragment,"uCamera uSun uKind uTurn uOffset uMirror uDepth uReflection uTime uShadows uInvSize uFerryStern uFerryTrail "+rayUniforms)
   const mist=createProgram(gl,screenVertex,weatherFragment,"uScene uNoise uTime uReveal uSunUV "+rayUniforms)
   const lattice=cloudLattice(gl)
@@ -466,6 +476,7 @@ export function createFlightRenderer(canvas,prepared,viewport=()=>domViewport(ca
   }
   function rays(u,cam) {
     gl.uniform3f(u.uEye,...cam.eye)
+    gl.uniform1f(u.uSunlight,cam.sunlight)
     gl.uniform3f(u.uRayCenter,...cam.rayCenter)
     gl.uniform3f(u.uRayX,...cam.rayX)
     gl.uniform3f(u.uRayY,...cam.rayY)

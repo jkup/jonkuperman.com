@@ -10,10 +10,12 @@ eleventyNavigation:
 
 <section class="london-hero" aria-labelledby="hero-title" data-london-scene>
   <div class="london-hero__view">
-    {# The opening frame stays visible while the worker prepares the city. #}
+    {# Match flightCamera's mobile, portrait and wide projections while the worker starts.
+       The desktop camera fits the width below 1.47 times the clamped hero height. #}
     <picture>
       <source media="(max-width: 768px)" srcset="/img/london-flight-mobile.webp">
-      <img class="london-hero__poster" src="/img/london-flight.webp" alt="" width="804" height="268" fetchpriority="high" decoding="async">
+      <source media="(max-width: 792px), (max-width: 1262px) and (max-aspect-ratio: 6/5)" srcset="/img/london-flight-portrait.webp">
+      <img class="london-hero__poster" src="/img/london-flight.webp" alt="" width="1206" height="402" fetchpriority="high" decoding="async">
     </picture>
     <canvas class="london-hero__canvas" data-london-canvas aria-hidden="true"></canvas>
     <div class="london-hero__controls" data-london-controls hidden>

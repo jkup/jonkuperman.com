@@ -50,7 +50,15 @@ vec3 dawnSky(vec3 ray) {
   float disc = 1.-smoothstep(.023,.0245,radius);
   sky = mix(sky,vec3(1.,.995,.87),disc);
   float veil = smoothstep(.54,.76,streak) * (1.-smoothstep(.05,.14,y));
-  return mix(sky,vec3(.91,.43,.35),veil*.55);
+  sky = mix(sky,vec3(.91,.43,.35),veil*.55);
+
+  // Diffuse light in the mist above the river. Keep the same cloud
+  // silhouettes as the sun breaks through, including in the reflection.
+  vec3 overcast = mix(vec3(.39,.44,.55),vec3(.055,.14,.26),smoothstep(0.,.32,y));
+  overcast += (streak-.5)*.21 + vec3(.35,.19,.075)*glow;
+  overcast = mix(overcast,vec3(.12,.20,.34)+lit*.23*glow,edge*.65);
+  overcast += vec3(.09,.085,.06)*disc*(1.-smoothstep(.43,.66,streak));
+  return mix(overcast,sky,uSunlight);
 }
 `
 
@@ -93,6 +101,27 @@ float billows(vec3 p) {
   return .54*noise3(p) + .29*noise3(p*2.07) + .17*noise3(p*4.19);
 }
 
+// The shallow layer in front of the banks drifts apart around the dial.
+// Anchor the break in world space so it frames the tower on narrow screens too.
+vec4 riverMist(vec3 origin, vec3 ray, float seconds, float reveal) {
+  float cover = 1.-smoothstep(.04,.46,reveal);
+  if (cover <= 0.) return vec4(0.);
+  vec3 clock = normalize(vec3(12.,21.2,-2.)-origin);
+  vec3 gap = ray-clock;
+  vec3 p = origin+ray*54.;
+  vec3 q = p*vec3(.08,.145,.08)+seconds*vec3(.03,.05,-.27);
+  float wisp = billows(q+.52*billows(q*.63));
+  float fold = billows(q*2.24+3.2);
+  float spread = length(gap*vec3(1.,1.3,1.)) + .25*(wisp-.5) + .095*(fold-.5);
+  float bank = smoothstep(.022,.24,spread-reveal*.57);
+  float density = cover*bank*(.50+.49*smoothstep(.24,.59,wisp));
+  float rim = exp(-length(ray-vec3(${sunrise.join(",")}))*2.5);
+  float light = clamp(.48+ray.y+.82*(wisp-.5)+.35*(fold-.5),0.,1.);
+  vec3 fog = mix(vec3(.10,.19,.31),vec3(.56,.66,.75),light);
+  fog += vec3(.48,.29,.14)*rim*(1.35-wisp);
+  return vec4(fog*density,density);
+}
+
 vec4 flightClouds(vec3 origin, vec3 ray, float maxDistance, float seconds, float reveal) {
   // The flight passes through the gap between two low banks. Clip the
   // integration to the near side of Westminster and the top of the deck.
@@ -115,7 +144,7 @@ vec4 flightClouds(vec3 origin, vec3 ray, float maxDistance, float seconds, float
     float wind = side * reveal * 27.;
     vec3 q = vec3(p.x, p.y*1.25, p.z-wind)*.126 + vec3(.08,-.04,-.12)*seconds;
     vec3 offset = vec3((p.x+46.)*.03,(p.y-31.+side*4.)*.083,
-      (abs(across)-37.-abs(wind))*.036);
+      (abs(across)-40.-abs(wind))*.036);
     float shape = 1.-length(offset);
     if (shape < -.65) continue;
     float field = billows(q);
@@ -131,6 +160,9 @@ vec4 flightClouds(vec3 origin, vec3 ray, float maxDistance, float seconds, float
     float opacity = 1.-exp(-stepLength*amount*.16);
     result += (1.-result.a)*opacity*vec4(tint,1.);
   }
-  return result*(1.-clearing);
+  vec3 silver = dot(result.rgb,vec3(.27,.58,.15))*vec3(.72,.90,1.04);
+  result.rgb = mix(silver,result.rgb,uSunlight);
+  vec4 mist = riverMist(origin,ray,seconds,reveal);
+  return mist+(1.-mist.a)*result*(1.-clearing);
 }
 `

@@ -1790,8 +1790,8 @@ body.london-home .Layout--main {
 }
 .london-hero__view {
   background:
-    radial-gradient(ellipse at 82% 30%, #ffb555, #d26868 17%, transparent 51%),
-    linear-gradient(#1b3760, #6b5378 34%, #232944 67%, var(--flight-ground));
+    radial-gradient(ellipse at 75% 40%, #a5a7af, transparent 53%),
+    linear-gradient(#293b54, #526880 47%, #28374d 74%, var(--flight-ground));
 }
 /* Match the camera's off-axis projection as the viewport crops the first frame. */
 .london-hero__poster { margin: 0; border-radius: 0; object-fit: cover; object-position: 65% center; }
@@ -1882,7 +1882,7 @@ body.london-home .Layout--main {
   .london-home .navigation__inner { min-height: 64px; }
   .london-home .menu-toggle { border-color: transparent; }
   .london-hero { display: block; min-height: 0; padding: 0; }
-  .london-hero__view { position: relative; height: clamp(348px, 104vw, 500px); }
+  .london-hero__view { position: relative; height: clamp(288px, 90vw, 500px); }
   .london-hero__poster { object-position: center; }
   .london-hero__view::after {
     background:
