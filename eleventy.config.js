@@ -7,8 +7,10 @@ import embeds from "eleventy-plugin-embed-everything"
 import markdownIt from "markdown-it"
 import markdownItAnchor from "markdown-it-anchor"
 import { optimizeLondonImages } from "./lib/london-images.js"
+import { registerFlightAssets } from "./lib/london-flight-assets.js"
 
 export default function (eleventyConfig) {
+  registerFlightAssets(eleventyConfig)
   eleventyConfig.addTransform("londonImages", optimizeLondonImages)
   // Add plugins
   eleventyConfig.addPlugin(pluginRss)
