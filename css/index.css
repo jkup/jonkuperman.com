@@ -914,6 +914,47 @@ h4:hover .direct-link {
   border-radius: var(--border-radius-md);
 }
 
+.twitter-screenshot {
+  max-width: 520px;
+  margin: var(--space-6) auto;
+  text-align: center;
+}
+
+.twitter-screenshot > a {
+  display: block;
+  border-radius: var(--border-radius-md);
+  box-shadow: 0 0 0 1px var(--color-border), 0 6px 18px rgb(0 0 0 / 12%);
+  cursor: zoom-in;
+}
+
+.twitter-screenshot img {
+  display: block;
+  margin: 0;
+}
+
+.twitter-2011 {
+  max-width: 420px;
+}
+
+.twitter-2011 img {
+  /* Frame the first tweet in the article. The link opens the full screenshot. */
+  aspect-ratio: 640 / 380;
+  object-fit: cover;
+  object-position: top;
+}
+
+.twitter-screenshot figcaption {
+  margin-top: var(--space-3);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-normal);
+  color: var(--color-foreground-muted);
+}
+
+.twitter-screenshot figcaption a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 /* ============================================
    CODE BLOCKS
    ============================================ */

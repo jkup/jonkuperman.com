@@ -1,0 +1,56 @@
+<figure class="sky-chart sky-chart--activity" id="bluesky-activity" aria-labelledby="activity-title">
+  <div class="sky-chart__night">
+    <div class="sky-chart__head">
+      <span class="sky-chart__date">{{ activityHistory.latest.date }}</span>
+      <div id="activity-title">
+        <span class="sky-chart__kicker">Bluesky · Monthly averages</span>
+        <span class="sky-chart__title">Daily participation</span>
+      </div>
+      <div class="sky-chart__key">
+        <span>Posters <strong data-posters>{{ activityHistory.latest.posters }}</strong></span>
+        <span>Likers <strong data-likers>{{ activityHistory.latest.likers }}</strong></span>
+        <small>Dashed lines span incomplete months</small>
+      </div>
+    </div>
+    <bluesky-plot class="sky-chart__plot">
+      <div aria-hidden="true">
+        {%- include 'sky-grid.liquid', axes: activityHistory -%}
+        <span class="sky-chart__event" style="left:{{ activityHistory.election.x }}%">US election · {{ activityHistory.election.date }}</span>
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" class="sky-chart__path" fill="none" stroke-width="2.5" stroke-linejoin="round">
+          <path d="{{ activityHistory.posting.line }}" stroke="currentColor" vector-effect="non-scaling-stroke"/>
+          <path d="{{ activityHistory.liking.line }}" stroke="var(--ice)" vector-effect="non-scaling-stroke"/>
+          <g stroke-dasharray="4 5" stroke-linecap="round" stroke-width="2" opacity=".82">
+            <path d="{{ activityHistory.posting.gaps }}" stroke="currentColor" vector-effect="non-scaling-stroke"/>
+            <path d="{{ activityHistory.liking.gaps }}" stroke="var(--ice)" vector-effect="non-scaling-stroke"/>
+          </g>
+        </svg>
+        {%- for month in activityHistory.months -%}
+        <span class="sky-chart__month" style="left:{{ month.x }}%" data-day="{{ month.date }}" data-posters="{{ month.posters }}" data-likers="{{ month.likers }}"{% if forloop.last %} data-current{% endif %}>
+          {%- if month.postingY != nil -%}
+          <span class="sky-chart__dot" style="top:{{ month.postingY }}%"></span>
+          {%- endif -%}
+          {%- if month.likingY != nil -%}
+          <span class="sky-chart__dot sky-chart__dot--likes" style="top:{{ month.likingY }}%"></span>
+          {%- endif -%}
+        </span>
+        {%- endfor -%}
+      </div>
+    </bluesky-plot>
+  </div>
+  <figcaption>
+    <span class="sr-only">Average daily posting and liking accounts peaked in November 2024, the month of the US election. Both fell by more than 40% over the next two years.</span>
+    <details>
+      <summary>Data and sources</summary>
+      <p>Each point averages daily counts of distinct accounts that posted or liked something during the month. An account can appear in both lines. These public counts miss people who only read and may include bots.</p>
+      <p>Dashed lines connect the nearest observations across months when <a href="https://bsky.jazco.dev/stats">Jaz’s public tracker</a> appears to have missed some activity. A dash in the table means I left that average out. I used the <a href="https://bsky-search.jazco.io/stats">daily data</a> from 12 December 2026 at 14:46 UTC, rounded to the nearest account.</p>
+      <table>
+        <thead><tr><th scope="col">Month</th><th scope="col">Daily posters</th><th scope="col">Daily likers</th></tr></thead>
+        <tbody>
+          {%- for month in activityHistory.months -%}
+          <tr><td><time datetime="{{ month.iso }}">{{ month.date }}</time></td><td>{{ month.posters }}</td><td>{{ month.likers }}</td></tr>
+          {%- endfor -%}
+        </tbody>
+      </table>
+    </details>
+  </figcaption>
+</figure>

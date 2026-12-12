@@ -1,0 +1,19 @@
+<figure class="sky-chart sky-chart--bars" id="bluesky-comparison" aria-labelledby="comparison-title">
+  <div class="sky-chart__night">
+    <div class="sky-chart__head" id="comparison-title">
+      <span class="sky-chart__kicker">Bluesky</span>
+      <span class="sky-chart__title">Accounts, posters and posts</span>
+      <span class="sky-chart__scale">Each pair of bars starts at zero and has its own scale.</span>
+    </div>
+    {% include 'sky-pairs.liquid', groups: audience %}
+  </div>
+  <figcaption>
+    <details>
+      <summary>Data and sources</summary>
+      <p>Account totals are approximate. <a href="https://apnews.com/article/d78de194e0e85f803652b70b161a963b">AP reported about 13 million</a> at the end of October 2024. <a href="https://bluesky.garden/bluesky-statistics">Bluesky.Garden recorded 47,948,492</a> on 1 December 2026, just after November ended.</p>
+      <p>Daily posters and posts are monthly averages from the same <a href="https://bsky-search.jazco.io/stats">December 2026 snapshot</a> as the participation chart. Each posting account counts once per day, however many posts it writes.</p>
+      <p>October 2024 had 87,229,998 posts in 31 days. November 2026 had 106,023,994 in 30 days. The percentage change compares the daily averages before rounding.</p>
+      <p>Dividing daily posts by daily posters gives 4.94 posts per posting account in October 2024 and 6.16 in November 2026. I compared the 32 months with posting data in the participation chart. These averages can’t tell us whether the same accounts were posting in both months.</p>
+    </details>
+  </figcaption>
+</figure>

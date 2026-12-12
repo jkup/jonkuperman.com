@@ -1,0 +1,150 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 800 300" fill="none">
+  <defs>
+    <linearGradient id="fog">
+      <stop offset=".4" stop-color="white" stop-opacity="0"/>
+      <stop offset=".61" stop-color="white"/>
+    </linearGradient>
+    <mask id="fade" maskUnits="userSpaceOnUse" x="0" y="0" width="800" height="300">
+      <path fill="url(#fog)" d="M0 0h800v300H0z"/>
+    </mask>
+    <linearGradient id="river" x2="0" y2="1">
+      <stop stop-color="#273c56"/>
+      <stop offset=".4" stop-color="#15253e"/>
+      <stop offset="1" stop-color="#0e1628"/>
+    </linearGradient>
+    <radialGradient id="amber">
+      <stop stop-color="#ffcc91" stop-opacity=".6"/>
+      <stop offset="1" stop-color="#ffae6d" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="haze">
+      <stop stop-color="#b3cbea" stop-opacity=".23"/>
+      <stop offset="1" stop-color="#a3b8de" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="stone" x2="0" y2="1">
+      <stop stop-color="#856955"/>
+      <stop offset=".4" stop-color="#4b4340"/>
+      <stop offset="1" stop-color="#192235"/>
+    </linearGradient>
+    <pattern id="lights" width="37" height="27" patternUnits="userSpaceOnUse">
+      <path stroke="#e7b887" stroke-width="2" d="M3 3h2m4 0h2m12 0h3M16 11h3m11 8h2M3 19h2"/>
+      <path stroke="#89a3bd" stroke-width="1.5" d="M30 3h2M3 11h2m4 0h2m11 0h2M10 19h2m4 0h2"/>
+    </pattern>
+    <pattern id="lancets" width="9" height="21" patternUnits="userSpaceOnUse">
+      <path fill="#0e1628" d="M1 18V6l3-4 3 4v12z"/>
+      <path stroke="#c19665" stroke-width="1.5" d="M3 7v9m2-9v9"/>
+      <path stroke="#475065" d="M8 0v21"/>
+    </pattern>
+    <g id="spires" fill="#121f35">
+      <path d="M0 39V12l2-12 2 12v5h3v-4h3v4h3v-5l2-12 2 12v27z"/>
+      <path stroke="#455065" d="M1 20h15M2 12v25m13-25v25"/>
+      <path stroke="#c99564" stroke-width="1.5" d="M6 25v8m5-8v8"/>
+    </g>
+    <g id="wheel-sector" stroke="#96b9e0">
+      <path d="M-3 0 0-56 3 0M0 0 11-55" stroke-width=".55" opacity=".53"/>
+      <ellipse rx="3.6" ry="1.7" cy="-59" fill="#83a6d1" stroke="#b3d8f8" stroke-width=".7"/>
+      <circle r="1.1" cy="-59" fill="#dbebfa" stroke="none"/>
+    </g>
+    <g id="quarter">
+      <use xlink:href="#wheel-sector"/>
+      <use xlink:href="#wheel-sector" transform="rotate(22.5)"/>
+      <use xlink:href="#wheel-sector" transform="rotate(45)"/>
+      <use xlink:href="#wheel-sector" transform="rotate(67.5)"/>
+      <use xlink:href="#wheel-sector" transform="rotate(11.25)"/>
+      <use xlink:href="#wheel-sector" transform="rotate(33.75)"/>
+      <use xlink:href="#wheel-sector" transform="rotate(56.25)"/>
+      <use xlink:href="#wheel-sector" transform="rotate(78.75)"/>
+    </g>
+    <g id="lamp">
+      <path stroke="#101c30" stroke-width="1.7" d="M0 0v-13m-3 2 3 3 3-3"/>
+      <circle cy="-12" r="11" fill="url(#amber)" opacity=".65"/>
+      <path stroke="#ffd4a2" stroke-linecap="round" stroke-width="1.7" d="M-3-11v-1m3-2v-1m3 4v-1"/>
+    </g>
+    <g id="arch">
+      <path fill="#0e192c" d="M0 0h57v28H53C53 9 4 9 4 28H0z"/>
+      <path d="M4 24C9 9 48 9 53 24M0 8h57" stroke="#405568"/>
+      <path d="M0 2h57" stroke="#a79279" stroke-width="1.5" stroke-dasharray="1.2 2"/>
+      <use xlink:href="#lamp"/>
+    </g>
+    <path id="ripples" stroke-linecap="round" d="M-5 0h10M-3 3h11m-15 0h1m4 3h6m-9 2h8m4 1h2m-13 3H6m-14 3h6m4 1h3m-6 3h10m-16 2h8m-5 4h7m4 1h7m-24 1h6m2 3h9m-14 5H6m-3 5h10m-21 4h6m-2 5H8"/>
+  </defs>
+
+  <g mask="url(#fade)">
+    <!-- Distant rooflines in the last light. -->
+    <ellipse cx="624" cy="189" rx="270" ry="142" fill="url(#haze)"/>
+    <path fill="#344969" opacity=".77" d="M320 220v-46h40v-18h14v-19h26v25h19v-15h16v-7h10v8h16v7h28v-5h25v18h38v-21h11v-7h10v7h9v18h8v-47h5v-6h14v6h6v53h23v-18h53v-11h25v24h37v-33h15v-9h11v28h21v68z"/>
+    <path fill="#21344e" d="M320 222v-28h54v-14h60v-14h29v14h28v-22h23v13h43v-7h16v21h15v-21h19v-8h10v26h20v-20h38v25h29v-8h19v-30h20v23h20v-12h20v-8h17v70z"/>
+    <path fill="url(#lights)" opacity=".52" d="M371 183h28v24h-28zM555 170h17v30h-17zM590 166h24v34h-24zM636 166h38v34h-38zM726 153h15v52h-15zM767 164h33v42h-33z"/>
+
+    <!-- The Eye, with 32 illuminated passenger capsules. -->
+    <g transform="translate(690 148)">
+      <circle r="58" stroke="#85baf2" stroke-width="7" opacity=".12"/>
+      <circle r="58" stroke="#afcff1" stroke-width="1.5"/>
+      <circle r="55.5" stroke="#7096c0"/>
+      <use xlink:href="#quarter"/>
+      <use xlink:href="#quarter" transform="rotate(90)"/>
+      <use xlink:href="#quarter" transform="rotate(180)"/>
+      <use xlink:href="#quarter" transform="rotate(270)"/>
+      <path stroke="#8aa8ce" stroke-width="3" d="M-23 67 0 0l21 67"/>
+      <path stroke="#39567c" d="M-21 67 0 0l23 67"/>
+      <circle r="5" fill="#96b9e0"/>
+      <circle r="2.7" fill="#39567c"/>
+    </g>
+
+    <!-- Palace of Westminster. -->
+    <path fill="#152239" d="M320 226v-46h40v-9h15v-5h17v9h23v-10l7-18 7 18v10h58v-9l4-10 4 10v9h29v10h36v41z"/>
+    <path fill="url(#lancets)" opacity=".58" d="M341 187h174v32H341zM551 194h12v21h-12z"/>
+    <path stroke="#5f5a59" d="M323 182h199m-198 2h201m-169 23h160"/>
+    <use xlink:href="#spires" x="365" y="149"/>
+    <use xlink:href="#spires" x="408" y="137"/>
+    <use xlink:href="#spires" x="443" y="152"/>
+    <use xlink:href="#spires" x="475" y="144"/>
+    <path fill="#111d33" d="M456 179v-25l4-2 2-11 3-5 4-24 4 24 3 5 2 11 4 2v25z"/>
+    <path stroke="#6b6570" d="M469 112v-8m-8 46h16m-20 7h24"/>
+
+    <!-- Elizabeth Tower. -->
+    <g transform="translate(530)">
+      <path fill="#101c31" d="M-18 223v-21h3V87h-4l9-25V52l10-25 10 25v10l9 25h-4v115h3v21z"/>
+      <path fill="#243650" d="M0 28 9 52H4zM4 62h5l9 25h-8z"/>
+      <path stroke="#887361" d="M0 25v9l-9 18H9L0 34M-4 52l4-18 4 18M-10 62h20m-20 0-8 25h36l-8-25M-5 62l-5 25m15-25 5 25"/>
+      <path stroke="#e9bb83" stroke-width="1.4" d="M-7 55v5m4-5v5m4-5v5m4-5v5"/>
+      <path fill="#172035" d="M-18 88v-6l2-11 2 11h24l2-11 2 11h1l2-8 2 8v6z"/>
+      <path fill="url(#stone)" d="M-15 89H9v125h-24z"/>
+      <path stroke="#bb956c" d="M-18 87h35m-33 3h31m-31 26h31m-31 3h31"/>
+      <path stroke="#88715a" d="M-14 90v106m22-106v106M-15 143H9m-24 22H9m-24 21H9"/>
+      <path fill="url(#lancets)" opacity=".72" d="M-12 124H6v72h-18z"/>
+      <path stroke="#182239" stroke-width="1.8" d="M-15 146H8m-23 21H8m-23 22H8"/>
+      <path stroke="#43516a" d="M11 91v107m3-107v107"/>
+      <ellipse cx="12" cy="103" rx="2.5" ry="10" fill="#e6b87c"/>
+      <circle cx="-3" cy="103" r="34" fill="url(#amber)"/>
+      <circle cx="-3" cy="103" r="11" fill="#ffdb95" stroke="#564331" stroke-width="1.4"/>
+      <circle cx="-3" cy="103" r="8.7" stroke="#7a5539" stroke-dasharray="1 3.55" stroke-width="2.5"/>
+      <path stroke="#473d35" stroke-width="1.65" stroke-linecap="round" d="M-8 99l5 4 6-6"/>
+    </g>
+
+    <!-- Westminster Bridge and broken reflections in the Thames. -->
+    <path fill="url(#river)" d="M320 223h480v77H320z"/>
+    <path stroke="#8db7e7" opacity=".2" d="M320 231h79m153 0h36m22 0h78m12-4h75m-414 18h75m20-3h47m51 5h102m31-7h47m25 19h41m-517 8h210m20 5h75m51-11h80m-27 23h73"/>
+    <g stroke="#a9ccea" opacity=".37">
+      <use xlink:href="#ripples" transform="translate(638 228) scale(.7 .5)"/>
+      <use xlink:href="#ripples" transform="translate(746 226) scale(-1 .72)"/>
+      <use xlink:href="#ripples" transform="translate(683 227) scale(1.5 .58)"/>
+    </g>
+    <g stroke="#ffc981">
+      <use xlink:href="#ripples" transform="translate(527 225) scale(1.45 1.23)" opacity=".65"/>
+      <use xlink:href="#ripples" transform="translate(436 226) scale(-1 .45)" opacity=".38"/>
+      <use xlink:href="#ripples" transform="translate(608 225) scale(.66 .88)" opacity=".58"/>
+      <use xlink:href="#ripples" transform="translate(665 227) scale(-.75 .46)" opacity=".48"/>
+      <use xlink:href="#ripples" transform="translate(722 226) scale(.75 .69)" opacity=".55"/>
+      <use xlink:href="#ripples" transform="translate(779 227) scale(-.85 .95)" opacity=".48"/>
+    </g>
+    <path fill="#0f1b2f" d="M320 217h171v-7h12v-8h49v25H320z"/>
+    <path stroke="#dea870" stroke-width="2.2" stroke-dasharray="1 6" d="M358 220h189"/>
+    <g transform="translate(551 199)">
+      <use xlink:href="#arch"/>
+      <use xlink:href="#arch" x="57"/>
+      <use xlink:href="#arch" x="114"/>
+      <use xlink:href="#arch" x="171"/>
+      <use xlink:href="#arch" x="228"/>
+    </g>
+  </g>
+</svg>

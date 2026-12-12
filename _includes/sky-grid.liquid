@@ -1,0 +1,6 @@
+{%- for tick in axes.ticks -%}
+<span class="sky-chart__rule" style="top:{{ tick.y }}%"><span>{{ tick.label }}</span></span>
+{%- endfor -%}
+{%- for year in axes.years -%}
+<span class="sky-chart__year" style="left:{{ year.left }}%;width:{{ year.width }}%">{{ year.year }}</span>
+{%- endfor -%}

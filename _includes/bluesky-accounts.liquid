@@ -1,0 +1,49 @@
+<figure class="sky-chart" id="bluesky-accounts" aria-labelledby="sky-title">
+  <div class="sky-chart__night">
+    <div class="sky-chart__head">
+      <div id="sky-title">
+        <span class="sky-chart__kicker">Bluesky</span>
+        <span class="sky-chart__title">Registered accounts</span>
+      </div>
+      <div class="sky-chart__reading">
+        <span class="sky-chart__date">{{ accountHistory.latest.date }}</span>
+        <strong>{{ accountHistory.latest.value }}</strong>
+      </div>
+    </div>
+    <bluesky-plot class="sky-chart__plot">
+      <div aria-hidden="true">
+        {%- include 'sky-grid.liquid', axes: accountHistory -%}
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" class="sky-chart__path">
+          <polyline points="{{ accountHistory.line }}" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+        </svg>
+        {%- for point in accountHistory.points -%}
+        <span class="sky-chart__dot" style="left:{{ point.x }}%;top:{{ point.y }}%" data-day="{{ point.date }}" data-value="{{ point.value }}"{% if forloop.last %} data-current{% endif %}>
+          {%- if point.note -%}
+          <span class="sky-chart__note{% if point.x < 25 %} sky-chart__note--early{% endif %}">{{ point.note }}<small>{{ point.value }} · {{ point.iso | date: "%b %Y" }}</small></span>
+          {%- endif -%}
+        </span>
+        {%- endfor -%}
+      </div>
+    </bluesky-plot>
+  </div>
+  <figcaption>
+    <span class="sr-only">Bluesky grew from over 100,000 accounts in June 2023 to {{ accountHistory.latest.value }} in December 2026. Growth was steepest in late 2024.</span>
+    <details>
+      <summary>Data and sources</summary>
+      <p>The line connects published counts at uneven intervals. Each dot marks a report date or a year-end total. A plus sign means the source reported more than that number of accounts.</p>
+      <p>These totals include independently hosted accounts and accounts that never post. The last point is a snapshot of <a href="https://bsky.jazco.dev/stats">Jaz’s counter</a> at 14:46 UTC on 12 December 2026. The live count changes.</p>
+      <table>
+        <thead><tr><th scope="col">Date</th><th scope="col">Accounts</th><th scope="col">Source</th></tr></thead>
+        <tbody>
+          {%- for point in accountHistory.points -%}
+          <tr>
+            <td><time datetime="{{ point.iso }}">{{ point.date }}</time></td>
+            <td>{{ point.count }}</td>
+            <td><a href="{{ point.url }}">{{ point.source }}</a></td>
+          </tr>
+          {%- endfor -%}
+        </tbody>
+      </table>
+    </details>
+  </figcaption>
+</figure>

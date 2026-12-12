@@ -6,10 +6,11 @@
   <dl aria-labelledby="ai-use">
     {% for field in ["writing", "editing", "images"] %}
       {% set status = ai and ai[field] %}
+      {% set used = status in ["assisted", "generated"] or (field === "writing" and status === "dictated") %}
       <div class="ai-disclosure__item">
         <dt>{{ field | capitalize }}</dt>
-        <dd{% if status === "assisted" or status === "generated" %} class="ai-disclosure__status--used"{% endif %}>
-          {% if status in ["none", "assisted", "generated"] %}{{ status | capitalize }}{% else %}Not specified{% endif %}
+        <dd{% if used %} class="ai-disclosure__status--used"{% endif %}>
+          {% if status === "none" or used %}{{ status | capitalize }}{% else %}Not specified{% endif %}
         </dd>
       </div>
     {% endfor %}

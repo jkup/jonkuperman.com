@@ -1,0 +1,26 @@
+<figure class="sky-chart sky-chart--reach" id="mobile-reach" aria-labelledby="reach-title">
+  <div class="sky-chart__night">
+    <div class="sky-chart__head">
+      <div id="reach-title">
+        <span class="sky-chart__kicker">Worldwide estimate</span>
+        <span class="sky-chart__title">Daily mobile users</span>
+      </div>
+      <span class="sky-chart__date">Jul 2026</span>
+    </div>
+    <div class="sky-chart__plot">
+      {%- include 'sky-grid.liquid', axes: mobileReach -%}
+      {%- for row in mobileReach.apps -%}
+      <div class="sky-chart__column">
+        <span>{{ row.app }}</span>
+        <div class="sky-chart__bar" style="height:{{ row.height }}%"><strong>{{ row.value }}</strong></div>
+      </div>
+      {%- endfor -%}
+    </div>
+  </div>
+  <figcaption>
+    <details>
+      <summary>Data and sources</summary>
+      <p><a href="https://techcrunch.com/2026/08/11/blueskys-active-user-base-is-shrinking-as-its-focus-expands-beyond-the-app/">Similarweb estimates reported by TechCrunch</a> for July 2026. The bars show the average number of people worldwide who used each mobile app on a given day. This includes people who only read and excludes website visits. Similarweb gave a rounded estimate for Bluesky.</p>
+    </details>
+  </figcaption>
+</figure>

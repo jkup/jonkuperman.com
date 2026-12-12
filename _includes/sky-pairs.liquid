@@ -1,0 +1,15 @@
+<div class="sky-chart__groups">
+  {%- for group in groups -%}
+  <div class="sky-chart__pair">
+    <div class="sky-chart__metric">{{ group.metric }}<span>{{ group.change }}</span></div>
+    {%- for row in group.rows -%}
+    <div class="sky-chart__row">
+      <span>{{ row.label }}</span>
+      <span class="sky-chart__track" aria-hidden="true"><span style="width:{{ row.width }}%"></span></span>
+      <strong>{{ row.value }}</strong>
+    </div>
+    {%- endfor -%}
+    <div class="sky-chart__range" aria-hidden="true"><span>0</span><span>{{ group.max }}</span></div>
+  </div>
+  {%- endfor -%}
+</div>

@@ -9,7 +9,8 @@ ai:
   images: generated
 ```
 
-Each field accepts `none`, `assisted`, or `generated`. The compact disclosure
+Each field accepts `none`, `assisted`, or `generated`. Writing also accepts
+`dictated` for posts the author dictated by voice. The compact disclosure
 appears below the post title and supports both light and dark themes. Images
 covers the cover art and any other images in the post. Writing and editing
 refer to the prose; formatting, publishing, and website maintenance do not
