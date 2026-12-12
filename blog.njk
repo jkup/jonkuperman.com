@@ -25,7 +25,7 @@ eleventyNavigation:
     {% for post in collections.posts | selectPosts(homepage.selectedWriting) | head(2) %}
     <li>
       <a href="{{ post.url }}">
-        <span class="start-list__label">{% if loop.first %}Understanding the tools{% else %}The people behind them{% endif %}</span>
+        <span class="start-list__label">{% if loop.first %}On community{% else %}On friendship{% endif %}</span>
         <h3>{{ post.data.title }}</h3>
         <p>{{ writingSummaries[post.fileSlug] or post.data.description }}</p>
       </a>
