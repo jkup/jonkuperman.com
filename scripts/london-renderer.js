@@ -1,8 +1,9 @@
+import { quayWalkAt, quayWalkers } from "./london-promenade.js"
 import { cameraMatrix, makeMesh } from "./london-geometry.js"
 import { surfaceGLSL } from "./london-surface.js"
 import { atmosphereGLSL, cloudLattice, skyGLSL, sunrise } from "./london-atmosphere.js"
-import { landingLight } from "./london-city.js"
-import { ferryAt, ferryBerth, gullsAt, mooredFerryTime, vehicle, riverLaunch } from "./london-transport.js"
+import { hungerfordTrack, landingLight } from "./london-city.js"
+import { commuterTrain, ferryAt, ferryBerth, gullsAt, mooredFerryTime, vehicle, riverLaunch } from "./london-transport.js"
 import { clockVertices, generateWorld } from "./london-world.js"
 
 const vertex = `
@@ -48,7 +49,9 @@ uniform mediump int uKind;
 uniform float uTime, uShadows, uMirror;
 uniform vec2 uInvSize;
 uniform sampler2D uDepth, uReflection;
+uniform vec4 uBusFront;
 ${cameraUniforms}
+const vec3 sunrise = vec3(${sunrise.join(",")});
 ${surfaceGLSL}
 
 ${skyGLSL}
@@ -117,7 +120,7 @@ void main() {
     color+=uSunlight*path*(vec3(1.,.42,.13)*(.24+sparkle*.72)+vec3(1.,.84,.4)*path*sparkle);
   } else {
     vec3 base=tint, litWindows=vec3(0);
-    if(uKind==0) facadeMaterial(tint,world,n,uTime,base,litWindows);
+    if(uKind==0) facadeMaterial(tint,world,n,toEye,uTime,base,litWindows);
     float sun=max(dot(n,vec3(-.5665,.7664,.3032)),0.);
     float skyWeight=.47+.53*max(n.y,0.);
     float inShadow=shadow(n);
@@ -427,7 +430,7 @@ export function createFlightRenderer(canvas,prepared,viewport=()=>domViewport(ca
   const gl=canvas.getContext("webgl",{alpha:false,antialias:false,depth:true,powerPreference:"low-power"})
   if (!gl) throw new Error("WebGL unavailable")
   const rayUniforms="uEye uRayCenter uRayX uRayY uSunlight"
-  const scene=createProgram(gl,vertex,fragment,"uCamera uSun uKind uTurn uOffset uMirror uDepth uReflection uTime uShadows uInvSize uFerryStern uFerryTrail "+rayUniforms)
+  const scene=createProgram(gl,vertex,fragment,"uCamera uSun uKind uTurn uOffset uMirror uDepth uReflection uTime uShadows uInvSize uFerryStern uFerryTrail uBusFront "+rayUniforms)
   const mist=createProgram(gl,screenVertex,weatherFragment,"uScene uNoise uTime uReveal uSunUV "+rayUniforms)
   const lattice=cloudLattice(gl)
   const lampsPass=createProgram(gl,lightVertex,lightFragment,"uCamera uFocal uMirror")
@@ -499,8 +502,15 @@ export function createFlightRenderer(canvas,prepared,viewport=()=>domViewport(ca
   const traffic=routes.map(route=>{
     const key=route.kind+route.color
     if (!models.has(key)) models.set(key,upload(vehicle(route.kind,route.color)))
-    return {geometry:models.get(key),sample:pathSampler(route)}
+    return {kind:route.kind,geometry:models.get(key),sample:pathSampler(route)}
   })
+  const bus=traffic.find(car=>car.kind==="bus")
+  const walkerPoses=new Map()
+  function paintWalkers(walk) {
+    if (!walk) return
+    if (!walkerPoses.has(walk.step)) walkerPoses.set(walk.step,upload(quayWalkers(walk.step)))
+    paint(walkerPoses.get(walk.step),5,walk.position,walk.yaw)
+  }
   const backdrop=makeMesh()
   backdrop.tri([-1,-1,0],[3,-1,0],[-1,3,0],"#66819e")
   const sky=upload(backdrop)
@@ -576,6 +586,7 @@ export function createFlightRenderer(canvas,prepared,viewport=()=>domViewport(ca
     gl.bindFramebuffer(gl.FRAMEBUFFER,null)
     return true
   }
+  let train
   function cityPass(cam,seconds,reflected,ferry) {
     const target=reflected?mirror:film
     target.bind()
@@ -591,11 +602,24 @@ export function createFlightRenderer(canvas,prepared,viewport=()=>domViewport(ca
     texture(uniforms.uDepth,0,shadow.texture)
     // Both samplers must be detached from the current render target, even for shader branches that skip reading it.
     texture(uniforms.uReflection,1,reflected?shadow.texture:mirror.texture)
+    const busPose=bus?.sample(seconds)
+    if (busPose) {
+      const {position,yaw}=busPose
+      const dx=Math.sin(yaw),dz=Math.cos(yaw)
+      gl.uniform4f(uniforms.uBusFront,position[0]+2.366*dx,position[2]+2.366*dz,dx,dz)
+    }
     paint(city,0)
     paint(eye.geometry,5,eye.center,eye.yaw,seconds*.0063)
     paint(windows,4)
+    // Both ends of this pass are hidden by the buildings on the approaches.
+    const trainTime = seconds % 112 - 25
+    if (Math.abs(trainTime) < 7) {
+      train ??= upload(commuterTrain())
+      paint(train,5,[hungerfordTrack.x,hungerfordTrack.deck,17 + 5.3 * trainTime])
+    }
+    paintWalkers(quayWalkAt(ferry))
     for (const car of traffic) {
-      const {position,yaw}=car.sample(seconds)
+      const {position,yaw}=car===bus?busPose:car.sample(seconds)
       paint(car.geometry,5,position,yaw)
     }
     paint(launch,5,[ferry.x,ferryBerth.y,ferry.z],ferry.yaw)

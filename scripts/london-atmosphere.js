@@ -2,8 +2,6 @@
 // for the sky, the haze between buildings and the path of light on the water.
 export const sunrise = [.9966, .071, -.041]
 export const skyGLSL = `
-const vec3 sunrise = vec3(${sunrise.join(",")});
-
 vec3 skyLight(float altitude, float across) {
   float daybreak = exp(-across*across*4.2);
   vec3 low = mix(vec3(.60,.38,.57), vec3(.99,.56,.23), daybreak);

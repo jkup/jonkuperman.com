@@ -1,4 +1,12 @@
 {
+  "featuredWriting": {
+    "slug": "in-the-event-of-fire",
+    "type": "Short fiction",
+    "image": "/img/in-the-event-of-fire-card.webp",
+    "imageAlt": "Abstract ember-orange light on charcoal, crossed by faint geometric signals.",
+    "excerpt": "“I woke up in the dark with a word on the tip of my tongue. I held on to it.”",
+    "cta": "Read the story"
+  },
   "selectedWriting": [
     "cpp-pointers-js-devs",
     "chatting-with-an-old-friend",

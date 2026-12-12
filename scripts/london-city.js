@@ -1,3 +1,4 @@
+import { waitingPassenger } from "./london-promenade.js"
 // The city, river and traffic share one world coordinate system. The bank is at y = 0.82.
 const stone = "#aa967a"
 const limestone = "#d0b992"
@@ -11,6 +12,7 @@ const lawn = "#344b40"
 const lampGold = "#ffd394"
 const ground = 0.82
 const tau = Math.PI * 2
+export const hungerfordTrack = { x: 111, deck: 3.5 }
 export const landingLight = [-23.85, 3.34, 27.64]
 
 // Four-sided stone or copper roofs, with E/W ridges aligned to the building below.
@@ -877,7 +879,7 @@ function distantLondon(m) {
   }
   // 20 Fenchurch Street flares out over its narrower base.
   taper(m, 178, ground, -19, 7.3, 7.1, 10.4, 8.8, 22, "#596d6f")
-  taper(m, 178, ground + 22, -19, 10.4, 8.8, 9.6, 7.6, 3.1, "#70818a")
+  taper(m, 178, ground + 22, -19, 10.4, 8.8, 9.6, 7.6, 3.1, "#62776f")
 
   // Looking across Leadenhall's sloping glass face, the narrow service core
   // stays vertical while the western edge retreats through the upper floors.
@@ -885,7 +887,7 @@ function distantLondon(m) {
   const crown = [[197,35,-45], [202,35,-45], [202,35,-36], [197,35,-36]]
   for (let i = 0; i < 4; i++) {
     const next = (i + 1) % 4
-    m.quad(foot[i], crown[i], crown[next], foot[next], i === 3 ? "#6c828b" : "#43596f")
+    m.quad(foot[i], crown[i], crown[next], foot[next], i === 3 ? "#5a706f" : "#43596f")
   }
   m.quad(crown[3], crown[2], crown[1], crown[0], "#839097")
   // The BT Tower breaks the older West End roofscape.
@@ -900,11 +902,30 @@ function distantLondon(m) {
   m.sphere(-92, 31.83, -157, 0.12, 0.12, 0.12, "#ff755c")
   const offices = [[-132,-188,16,8], [-120,-198,22,7.4], [-74,-147,15,7], [-61,-185,19,11],
     [-49,-172,13,8], [-5,-177,15.5,7], [8,-157,18,7], [24,-169,15,11], [40,-154,19,8],
-    [61,-166,27,7.7], [69,-167,34,8.6], [77,-157,24,7.4], [86,-136,26,6.6], [92,-142,36,7.8],
+    [61,-166,27,7.7], [69,-167,34,8.6,"terrace"], [77,-157,24,7.4], [86,-136,26,6.6], [92,-142,36,7.8,"plant"],
     [102,-134,22,8.8], [109,-158,27,7.5], [122,-165,30,6.5], [134,-202,19,9]]
-  for (const [x,z,h,w] of offices) {
+  for (const [x,z,h,w,crown] of offices) {
     const d = w * (0.77 + rand() * 0.54)
     const glass = rand() > 0.45 ? "#43576f" : "#485d6f"
+    if (crown === "terrace") {
+      // Set the top two storeys back from the river-facing corner; one continuous
+      // parapet outlines the terrace against the dark tower behind it.
+      const terrace = ground + h - 4.8
+      m.box(x, (ground + terrace) / 2, z, w, terrace - ground, d, glass)
+      m.box(x, terrace + 0.18, z, w, 0.36, d, "#6b7580")
+      m.box(x + w * 0.11, terrace + 2.4, z - d * 0.11, w * 0.64, 4.8, d * 0.68, glass)
+      continue
+    }
+    if (crown === "plant") {
+      // A brick-coloured acoustic screen encloses the rooftop plant. Its long,
+      // narrow cap reads in silhouette, even when the inset louvre band is lost.
+      const roof = ground + h - 1.4, screenX = x + w * 0.11
+      m.box(x, (ground + roof) / 2, z, w, roof - ground, d, glass)
+      m.box(screenX, roof + 1.40, z, w * 0.43, 2.8, d * 0.82, "#69625e")
+      m.box(screenX, roof + 1.94, z, w * 0.45, 0.52, d * 0.84, "#464e50")
+      m.box(screenX, roof + 2.92, z, w * 0.46, 0.24, d * 0.85, "#878077")
+      continue
+    }
     m.box(x, ground + h * 0.4, z, w, h * 0.8, d, glass)
     m.box(x - w * 0.05, ground + h * 0.9, z, w * 0.85, h * 0.2, d * 0.94, glass)
     m.box(x, ground + h + 0.43, z, w * 0.62, 0.86, d * 0.65, "#576168")
@@ -935,10 +956,13 @@ function distantLondon(m) {
   }
 }
 
-function footbridge(m, x) {
+function footbridge(m) {
+  const { x, deck } = hungerfordTrack
   // Hungerford's railway girder is flanked by the stayed pedestrian decks.
   // The white masts give the long eastern view a second, much finer silhouette.
-  m.box(x, 3.15, 16, 3.46, 0.7, 31, "#46565a")
+  m.box(x, deck - 0.35, 16, 3.46, 0.7, 31, "#46565a")
+  // The trains run straight onto the approach viaducts tucked into each bank.
+  for (const z of [-6.5, 38.5]) m.box(x, (ground + deck) / 2, z, 3.46, deck - ground, 14, "#756d64")
   for (const side of [-1, 1]) {
     const rail = x + side * 1.41
     m.box(rail, 3.91, 16, 0.13, 0.96, 31, "#535e63")
@@ -1002,52 +1026,6 @@ function embankmentLight(m, x, y, z) {
   m.cylinder(x, y - 0.24, z, 0.085, 0.18, 0.10, 6, iron)
   m.cylinder(x, y - 0.14, z, 0.12, 0.18, 0.28, 6, lampGold)
   m.cylinder(x, y + 0.14, z, 0.22, 0.045, 0.15, 6, iron)
-}
-
-function waitingPassenger(m, x, z, height, coat, trousers, carryingBag) {
-  // Coordinates are in metres above the float. Both passengers look out along
-  // the river, at slightly different angles to the incoming launch.
-  const yaw = carryingBag ? -1.07 : -0.63
-  const c = Math.cos(yaw), s = Math.sin(yaw)
-  function p(u, v, w) {
-    return [x + height * (u * c + w * s), 0.70 + v * height, z + height * (-u * s + w * c)]
-  }
-  const shoe = "#383439", skin = carryingBag ? "#aa8069" : "#bc9478"
-  for (const side of [-1, 1]) {
-    const shift = side === 1 ? 0.035 : -0.027
-    const ankle = p(side * 0.069, 0.058, shift)
-    m.beam(ankle, p(side * 0.055, 0.42, 0), 0.081 * height, trousers)
-    m.beam(p(side * 0.069, 0.030, shift - 0.04), p(side * 0.069, 0.030, shift + 0.062), 0.057 * height, shoe)
-  }
-  const hem = carryingBag ? 0.32 : 0.45
-  const coatRing = (v, width, depth) => [
-    p(-width * 0.7, v, -depth), p(-width, v, -depth * 0.35), p(-width, v, depth * 0.52),
-    p(-width * 0.65, v, depth), p(width * 0.65, v, depth), p(width, v, depth * 0.52),
-    p(width, v, -depth * 0.35), p(width * 0.7, v, -depth),
-  ]
-  const rings = [coatRing(hem, 0.124, 0.081), coatRing(0.59, 0.105, 0.075),
-    coatRing(0.79, 0.132, 0.077), coatRing(0.83, 0.055, 0.045)]
-  for (let i = 1; i < rings.length; i++) {
-    for (let j = 0; j < 8; j++) {
-      const k = (j + 1) % 8
-      m.quad(rings[i - 1][j], rings[i - 1][k], rings[i][k], rings[i][j], coat)
-    }
-  }
-  for (const side of [-1, 1]) {
-    const shoulder = p(side * 0.114, 0.767, 0)
-    const elbow = p(side * 0.146, 0.614, 0.007)
-    const hand = p(side * 0.137, carryingBag && side === 1 ? 0.46 : 0.54, 0.065)
-    m.beam(shoulder, elbow, 0.061 * height, coat)
-    m.beam(elbow, hand, 0.052 * height, coat)
-    if (carryingBag && side === 1) {
-      m.beam(hand, p(0.143, 0.409, 0.061), 0.018 * height, "#765940")
-      m.beam(p(0.145, 0.374, -0.012), p(0.145, 0.374, 0.136), 0.080 * height, "#855f44")
-    }
-  }
-  m.cylinder(...p(0, 0.805, 0.006), 0.034 * height, 0.035 * height, 0.060 * height, 8, skin)
-  m.sphere(...p(0, 0.905, 0.014), 0.057 * height, 0.079 * height, 0.061 * height, skin)
-  m.sphere(...p(0, 0.945, 0.001), 0.063 * height, 0.055 * height, 0.065 * height,
-    carryingBag ? "#483837" : "#63544d")
 }
 
 function ferryLanding(m) {
@@ -1200,7 +1178,7 @@ function riverfront(m) {
 
 function traffic() {
   const cabs = [
-    { x: 32.65, forward: true, kind: "bus", phase: 0.53, speed: 1.8, color: "#a43835" },
+    { x: 32.65, forward: true, kind: "bus", phase: 0.475, speed: 1.8, color: "#a43835" },
     { x: 35.35, forward: false, kind: "car", phase: 0.39, speed: 2.4, color: "#c9bda8" },
     { x: 32.65, forward: true, kind: "car", phase: 0.28, speed: 2.16, color: "#415160" },
   ]
@@ -1232,7 +1210,7 @@ export function buildCity(mesh, makeMesh) {
   westminster(mesh)
   bridge(mesh, 34, true)
   bridge(mesh, -106, false)
-  footbridge(mesh, 111)
+  footbridge(mesh)
   bridge(mesh, 189, false)
   waterfrontDetails(mesh)
   riversideGardens(mesh)

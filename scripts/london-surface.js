@@ -135,9 +135,13 @@ vec3 thamesSurface(vec3 p, vec3 v, float seconds) {
   return surfThames(p, v, seconds, footprint, surfWaveSlope(p.xz, seconds, footprint));
 }
 
-float surfPane(vec2 cell, vec2 radius) {
-  vec2 edge = abs(cell) - radius;
-  return 1.0 - smoothstep(-0.034, 0.034, max(edge.x, edge.y));
+// Box-filter a repeating strip. Include the adjacent cell when the pixel
+// straddles a boundary; at one full period the result is its exact coverage.
+vec2 surfStripCoverage(vec2 cell, vec2 radius, vec2 span) {
+  vec2 dist = abs(fract(cell + 0.5) - 0.5);
+  vec2 reach = radius + 0.5 * span;
+  return (clamp(reach - dist, vec2(0.0), min(2.0 * radius, span))
+    + max(reach - (1.0 - dist), vec2(0.0))) / span;
 }
 
 float surfNoise(vec2 p) {
@@ -171,7 +175,7 @@ void surfGround(vec3 base, vec2 p, bool flags, out vec3 albedo, out vec3 sheen) 
   }
 }
 
-void facadeMaterial(vec3 base, vec3 p, vec3 n, float seconds, out vec3 albedo, out vec3 emission) {
+void facadeMaterial(vec3 base, vec3 p, vec3 n, vec3 view, float seconds, out vec3 albedo, out vec3 emission) {
   albedo = base;
   emission = vec3(0.0);
 
@@ -192,6 +196,19 @@ void facadeMaterial(vec3 base, vec3 p, vec3 n, float seconds, out vec3 albedo, o
   bool asphalt = all(equal(pigment, vec3(50.0,61.0,70.0)));
   if (n.y > 0.75 && (paving || asphalt)) {
     surfGround(base, p.xz, paving, albedo, emission);
+    // Only the asphalt deck and its approaches receive the dipped beams.
+    if (asphalt && abs(p.x - 34.0) < 2.93 && p.z > -12.0 && p.z < 44.0 && p.y > 0.9) {
+      vec2 fromNose = p.xz - uBusFront.xy;
+      float ahead = dot(fromNose, uBusFront.zw);
+      if (ahead > 0.0 && ahead < 7.0) {
+        float across = dot(fromNose, vec2(uBusFront.w, -uBusFront.z));
+        vec2 lobes = (across + vec2(-0.47, 0.47)) / (0.29 + 0.15 * ahead);
+        vec2 beams = 1.0 - smoothstep(vec2(0.0), vec2(1.0), abs(lobes));
+        float reach = smoothstep(0.0, 1.15, ahead) * (1.0 - smoothstep(1.3, 7.0, ahead));
+        float wetSheen = 0.76 + 6.0 * emission.b;
+        emission += vec3(0.49, 0.42, 0.29) * dot(beams, vec2(1.0)) * reach * wetSheen;
+      }
+    }
     return;
   }
   if (tag == 59.0 && base.g > base.r && base.g > base.b) {
@@ -244,38 +261,82 @@ void facadeMaterial(vec3 base, vec3 p, vec3 n, float seconds, out vec3 albedo, o
   }
 
   vec2 wallN = normalize(n.xz);
-  float along = dot(p.xz, vec2(wallN.y, -wallN.x));
-  float plane = dot(p.xz, wallN);
+  vec2 tangent = vec2(wallN.y, -wallN.x);
+  float along = dot(p.xz, tangent);
+  // World-space size of one framebuffer pixel. Account for foreshortening
+  // along each wall axis, including the lower-resolution reflection pass.
+  float pixel = 2.0 * length(uRayY) * uInvSize.y / gl_FragCoord.w;
+  vec2 footprint = pixel * (1.0 + abs(vec2(dot(view.xz, tangent), view.y))
+    / max(0.08, abs(dot(view.xz, wallN))));
+  // The plane offset also stays constant up inclined curtain walls.
+  float plane = glass ? dot(p, n) : dot(p.xz, wallN);
   float wallID = floor(plane + 0.123) + tag;
   float wallSeed = surfHash(vec2(wallID, floor(wallN.x * 3.0 + 0.5)));
   vec2 uv = vec2(along, p.y - 0.82);
   vec2 bay = brick ? vec2(2.14, 1.72) : (ashlar ? vec2(2.34, 1.86) : vec2(1.23, 1.45));
+  vec2 baySpan = footprint / bay;
+  vec2 span = clamp(baySpan, 0.035, 1.0);
+  float unresolved = smoothstep(0.25, 1.0, max(span.x, span.y));
   vec2 lattice = uv / bay + vec2(wallSeed, 0.0);
   vec2 index = floor(lattice);
   vec2 cell = fract(lattice) - vec2(0.5, 0.54);
-  float room = surfHash(index + vec2(wallID, wallSeed * 23.0));
-  float occupant = surfHash(index.yx + vec2(71.0 + wallSeed, wallID * 0.73));
   vec2 opening = brick ? vec2(0.231, 0.304) : (ashlar ? vec2(0.29, 0.319) : vec2(0.469, 0.433));
 
   if (!glass) {
-    vec2 blocks = uv / (brick ? vec2(0.52, 0.225) : vec2(1.13, 0.47));
-    blocks.x += mod(floor(blocks.y), 2.0) * 0.5;
-    vec2 joints = abs(fract(blocks) - 0.5);
-    float mortar = smoothstep(0.395, 0.497, max(joints.x, joints.y));
-    float face = surfHash(floor(blocks) + wallSeed);
+    vec2 block = brick ? vec2(0.52, 0.225) : vec2(1.13, 0.47);
+    vec2 blockSpan = footprint / block;
+    float detail = 1.0 - smoothstep(0.15, 0.8, max(blockSpan.x, blockSpan.y));
+    float mortar = 0.20, face = 0.50;
+    if (detail > 0.0) {
+      vec2 blocks = uv / block;
+      blocks.x += mod(floor(blocks.y), 2.0) * 0.5;
+      vec2 joints = abs(fract(blocks) - 0.5);
+      mortar = mix(mortar, smoothstep(0.395, 0.497, max(joints.x, joints.y)), detail);
+      face = mix(face, surfHash(floor(blocks) + wallSeed), detail);
+    }
     float damp = 1.0 - smoothstep(0.0, 1.65, uv.y + 0.35 * wallSeed);
     albedo *= (brick ? 0.958 : 0.977) + (brick ? 0.084 : 0.046) * face - 0.065 * damp;
     albedo = mix(albedo, brick ? vec3(0.47, 0.45, 0.42) : base * 0.78, mortar * 0.16);
   }
-  float surround = surfPane(cell, opening + vec2(0.025));
-  float pane = surfPane(cell, opening);
+  vec2 outer = surfStripCoverage(cell, opening + 0.025, span);
+  vec2 inner = surfStripCoverage(cell, opening, span);
+  float surround = outer.x * outer.y, pane = inner.x * inner.y;
   vec3 frameColor = glass ? vec3(0.20, 0.255, 0.28) : base * (ashlar ? 0.81 : 0.58);
   albedo = mix(albedo, frameColor, surround);
-  float skyLight = clamp(0.35 + 0.23 * wallN.x + 0.22 * room + 0.21 * cell.y, 0.0, 1.0);
+  vec2 bars = surfStripCoverage(cell - vec2(0.0, glass ? 0.20 : 0.018), vec2(0.0175, 0.023), span);
+  float clear = pane * (1.0 - 0.57 * max(bars.x, bars.y));
+  if (glass) {
+    // The broad reflection across the panes follows the same light as the river.
+    vec3 ray = reflect(-view, n);
+    float east = smoothstep(-0.48, 0.64, dot(ray.xz, sunrise.xz));
+    float horizon = 1.0 - smoothstep(0.08, 0.47, abs(ray.y + 0.055 * ray.z));
+    vec3 sky = mix(vec3(0.24, 0.36, 0.50), vec3(0.74, 0.49, 0.39), east * horizon * uSunlight);
+    float skyVisible = smoothstep(-0.14, 0.10, ray.y - 0.035 * dot(ray.xz, vec2(0.82, 0.57)));
+    float grazing = 1.0 - abs(dot(n, view));
+    albedo = mix(albedo, base * 0.38, clear);
+    emission = sky * clear * (0.12 + 0.39 * skyVisible) * (0.70 + 0.30 * grazing * grazing);
+
+    // A tenant occupies several adjacent bays. On closed floors only sky remains.
+    float floorSeed = surfHash(vec2(index.y, wallSeed * 37.0));
+    float suiteWidth = 3.0 + floor(floorSeed * 3.0);
+    float suiteIndex = floor((index.x + floorSeed * 7.0) / suiteWidth);
+    float suite = surfHash(vec2(suiteIndex + wallID, index.y + wallSeed));
+    float lit = smoothstep(0.34, 0.43, floorSeed) * smoothstep(0.51, 0.59, suite);
+    // Occasionally the lights fade across a whole suite as its occupants leave.
+    if (suite > 0.965) lit *= smoothstep(-0.49, 0.49, sin(seconds * 0.042 + floorSeed * 97.0));
+    float blinds = mix(0.76, 1.0, fract(index.x * 0.38197 + suite));
+    float warm = smoothstep(0.18, 0.52, fract(suite * 5.67 + floorSeed));
+    vec3 interior = mix(vec3(0.25, 0.33, 0.36), vec3(0.59, 0.37, 0.22), warm);
+    vec2 suiteSpan = vec2(baySpan.x / suiteWidth, baySpan.y);
+    float blend = smoothstep(0.33, 1.15, max(suiteSpan.x, suiteSpan.y));
+    emission += clear * mix(interior * lit * blinds, vec3(0.125, 0.09, 0.068), blend) * 0.65;
+    return;
+  }
+
+  float room = surfHash(index + vec2(wallID, wallSeed * 23.0));
+  float occupant = surfHash(index.yx + vec2(71.0 + wallSeed, wallID * 0.73));
+  float skyLight = clamp(0.46 + 0.23 * wallN.x + (1.0 - unresolved) * (0.22 * (room - 0.5) + 0.21 * cell.y), 0.0, 1.0);
   vec3 glazing = mix(vec3(0.085, 0.124, 0.156), vec3(0.29, 0.38, 0.405), skyLight);
-  float transom = 1.0 - smoothstep(0.006, 0.040, abs(cell.y - (glass ? 0.20 : 0.018)));
-  float mullion = 1.0 - smoothstep(0.0, 0.035, abs(cell.x));
-  float clear = pane * (1.0 - 0.57 * max(transom, mullion));
   albedo = mix(albedo, glazing, clear);
 
   // Occupancy stays stable for most rooms. A small fraction changes gradually;
@@ -288,19 +349,22 @@ void facadeMaterial(vec3 base, vec3 p, vec3 n, float seconds, out vec3 albedo, o
   float curtain = (1.0 - blind * (0.19 + 0.54 * occupant)) * side;
   vec3 warm = mix(vec3(0.69, 0.33, 0.125), vec3(0.95, 0.70, 0.40), occupant);
   vec3 cool = mix(vec3(0.29, 0.46, 0.55), vec3(0.62, 0.71, 0.67), room);
-  vec3 interior = mix(warm, cool, glass ? smoothstep(0.27, 0.43, occupant) : smoothstep(0.81, 0.92, occupant));
-  emission = interior * clear * lit * curtain * (glass ? 0.70 : 0.85);
+  vec3 interior = mix(warm, cool, smoothstep(0.81, 0.92, occupant));
+  // When a pixel covers a window bay, preserve the mean light of occupied
+  // rooms instead of picking a different bright or dark room on every frame.
+  vec3 meanInterior = vec3(0.20, 0.13, 0.075);
+  emission = mix(interior * lit * curtain, meanInterior, unresolved) * clear * 0.85;
 }
 
 vec3 facadeSurface(vec3 base, vec3 p, vec3 n) {
   vec3 albedo, emission;
-  facadeMaterial(base, p, n, 0.0, albedo, emission);
+  facadeMaterial(base, p, n, n, 0.0, albedo, emission);
   return albedo;
 }
 
 vec3 facadeEmission(vec3 base, vec3 p, vec3 n, float seconds) {
   vec3 albedo, emission;
-  facadeMaterial(base, p, n, seconds, albedo, emission);
+  facadeMaterial(base, p, n, n, seconds, albedo, emission);
   return emission;
 }
 `
