@@ -194,6 +194,42 @@ function drawMesh(vertices, offset, kind, matrix, image, depth, savePixel) {
   }
 }
 
+// A cable can be less than half a pixel across in the still view. Trace
+// its centreline and share coverage between the two nearest pixel centres.
+function drawCables(vertices, center, matrix, { width, height, data }, depth) {
+  function point(i) {
+    const p = center.map((v, k) => v + vertices[i + k])
+    const [x, y, z, w] = project(matrix, ...p)
+    return [(1 + x/w) * width * 0.5 - 0.5, (1 - y/w) * height * 0.5 - 0.5, z/w]
+  }
+  const midpoint = (a, b) => a.map((v, k) => (v + b[k]) * 0.5)
+  const steel = [76, 90, 117]
+  // Each pair of triangles is one ribbon, ordered p,s,t and p,t,q.
+  for (let i = 0; i < vertices.length; i += 54) {
+    const left = point(i + 9), right = point(i + 18)
+    const a = midpoint(point(i), point(i + 45)), b = midpoint(left, right)
+    const dx = b[0] - a[0], dy = b[1] - a[1]
+    const axis = Math.abs(dx) > Math.abs(dy) ? 0 : 1
+    const span = b[axis] - a[axis]
+    if (Math.abs(span) < 1) continue
+    const area = dx * (right[1] - left[1]) - dy * (right[0] - left[0])
+    const alpha = Math.min(0.94, Math.abs(area / span))
+    const end = Math.max(a[axis], b[axis])
+    for (let u = Math.ceil(Math.min(a[axis], b[axis])); u <= end; u++) {
+      const t = (u - a[axis]) / span
+      const v = a[1-axis] + t * (b[1-axis] - a[1-axis])
+      for (let j = Math.floor(v); j <= Math.floor(v) + 1; j++) {
+        const x = axis ? j : u, y = axis ? u : j
+        if (x < 0 || x >= width || y < 0 || y >= height) continue
+        const p = y * width + x
+        if (a[2] + t * (b[2] - a[2]) >= depth[p]) continue
+        const coverage = alpha * (1 - Math.abs(j - v))
+        for (let k = 0; k < 3; k++) data[4*p+k] += (steel[k] - data[4*p+k]) * coverage
+      }
+    }
+  }
+}
+
 function riverLights() {
   const river = makeMesh()
   river.quad([-400, 0, 2], [-400, 0, 30], [400, 0, 30], [400, 0, 2], "#183349")
@@ -254,9 +290,11 @@ export function createFallback(canvas, prepared) {
   const ferry = orientMesh(riverLaunch().toFloat32Array(), ferryBerth.yaw)
   const walk = quayWalkAt({x:ferryBerth.x, dx:1})
   const walkers = orientMesh(quayWalkers(walk.step).toFloat32Array(), walk.yaw)
+  const eye = orientMesh(wheel.vertices, wheel.yaw)
+  const cables = eye.subarray(wheel.cableStart * 9)
   const layers = [[riverLights(), origin, "water"], [city.subarray(0, clockOffset), origin, "city"],
     [walkers, walk.position, "city"],
-    [orientMesh(wheel.vertices, wheel.yaw), wheel.center, "wheel"],
+    [eye.subarray(0, wheel.cableStart * 9), wheel.center, "wheel"],
     [ferry, [ferryBerth.x, ferryBerth.y, ferryBerth.z], "ferry"], [litWindows(lamps), origin, "lamp"]]
   let drawnMatrix, drawnMinute, image, depth, rgba
   // Only the handful of pixels under the hands need their colour and depth restored.
@@ -293,9 +331,10 @@ export function createFallback(canvas, prepared) {
       ctx.fillRect(0, 0, width, height)
       const x = width * sunUV[0], y = height * (1 - sunUV[1])
       const radius = height * focalRatio * .024
-      const sun = ctx.createRadialGradient(x, y, radius, x, y, 14 * radius)
+      const sun = ctx.createRadialGradient(x, y, 0, x, y, 14 * radius)
       sun.addColorStop(0, "#f7dfc8")
-      sun.addColorStop(.02, "#f2bc98")
+      sun.addColorStop(.038, "#f6d9bc")
+      sun.addColorStop(.11, "#f2bc98")
       sun.addColorStop(.28, "#ffbe95a8")
       sun.addColorStop(1, "#f9a29000")
       ctx.fillStyle = sun
@@ -304,6 +343,7 @@ export function createFallback(canvas, prepared) {
       rgba = new Uint32Array(image.data.buffer)
       depth = new Float32Array(width * height).fill(Infinity)
       for (const [vertices, offset, kind] of layers) drawMesh(vertices, offset, kind, matrix, image, depth)
+      drawCables(cables, wheel.center, matrix, image, depth)
       drawnMatrix = matrix.slice()
     }
     covered.length = 0

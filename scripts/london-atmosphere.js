@@ -35,7 +35,8 @@ vec3 dawnSky(vec3 ray) {
   vec2 p = vec2(x + uTime*.0014, y);
   float streak = cloudField(p*vec2(6.,69.) + vec2(14.6,1.7));
   sky += smoothstep(.42,.74,streak)*vec3(.43,.21,.15)*smoothstep(.06,.33,y);
-  sky += vec3(1.,.72,.32) * (.32*glow + .69*exp(-radius*31.));
+  float halo = exp(-radius*31.);
+  sky += vec3(1.,.72,.32) * (.32*glow + .69*halo);
   vec2 bank = p*vec2(6.2,17.);
   bank.y += .41*sin(x*4.) + (streak-.5)*.27;
   float density = cloudField(bank+vec2(2.2,5.8)) - .14*smoothstep(.18,.41,y);
@@ -45,17 +46,20 @@ vec3 dawnSky(vec3 ray) {
   vec3 shade = mix(vec3(.08,.14,.36),vec3(.71,.29,.34),glow);
   vec3 clouds = mix(lit,shade,smoothstep(.50,.71,density+.27*y));
   sky = mix(sky,clouds,edge*.92);
-  float disc = 1.-smoothstep(.023,.0245,radius);
+  // The direct sun has a defined limb. As the air thickens, light spreads
+  // past its edge and the thin bands of cloud lose their hard contrast.
+  float softness = mix(.009,.0015,uSunlight);
+  float disc = 1.-smoothstep(.024-softness,.024+softness,radius);
   sky = mix(sky,vec3(1.,.995,.87),disc);
   float veil = smoothstep(.54,.76,streak) * (1.-smoothstep(.05,.14,y));
-  sky = mix(sky,vec3(.91,.43,.35),veil*.55);
+  sky = mix(sky,vec3(.91,.43,.35),veil*(.22+.33*uSunlight));
 
   // Diffuse light in the mist above the river. Keep the same cloud
   // silhouettes as the sun breaks through, including in the reflection.
   vec3 overcast = mix(vec3(.39,.44,.55),vec3(.055,.14,.26),smoothstep(0.,.32,y));
   overcast += (streak-.5)*.21 + vec3(.35,.19,.075)*glow;
   overcast = mix(overcast,vec3(.12,.20,.34)+lit*.23*glow,edge*.65);
-  overcast += vec3(.09,.085,.06)*disc*(1.-smoothstep(.43,.66,streak));
+  overcast += vec3(.087,.050,.018)*halo + vec3(.103,.072,.032)*disc*(1.-.38*veil);
   return mix(overcast,sky,uSunlight);
 }
 `

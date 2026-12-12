@@ -8,34 +8,39 @@ const tailLight = "#ff4b34"
 // in world space so the birds and their reflections share the camera's parallax.
 const flock = [
   [0, 0, 0], [4, -1.3, 2.3], [-6, 1.4, 3.7], [1, -.7, 7.8],
-  [8, -2.1, 10], [2, .3, 13], [-2, 1.1, 16.2],
+  [6, -2.1, 10], [2, .3, 13], [-2, 1.1, 16.2],
 ]
 
 export function gullsAt(t) {
-  if (t >= 14) return null
-  const mesh = makeMesh(flock.length * 14)
+  if (t >= 16) return null
+  const mesh = makeMesh(flock.length * 18)
   const ink = "#1b2038"
   for (const [dx, dy, dz] of flock) {
     const phase = t + dx * 2.7
-    const x = 25 + dx - 9*t, z = 86 + dz - 7.5*t
-    const y = 31 + dy - 1.36*t + .5*Math.sin(phase*.75)
+    // Cross the sun at 7.5s, far enough downriver that the last birds
+    // glide past the tower without rushing the lens as the camera settles.
+    const x = 40 + dx - 8.4*t, z = 76.5 + dz - 7*t
+    const y = 31 + dy - 1.15*t + .5*Math.sin(phase*.75)
     // Alternate glides with short bursts of wingbeats. The primaries trail
     // the wrist on each downstroke and flex back up during recovery.
     const beat = phase*13.8
-    const effort = Math.max(0, Math.sin(phase*1.35))
-    const wrist = .14 + effort*.124*Math.sin(beat)
-    const tip = .022 + effort*.32*Math.sin(beat-.64)
-    const bank = .20*Math.sin(.91*phase)
+    const effort = Math.max(0, Math.sin(phase*1.35)) ** 2
+    const wrist = .185 + effort*.15*Math.sin(beat)
+    const tip = .012 + effort*.37*Math.sin(beat-.64)
+    const bank = .17*Math.sin(.91*phase)
     const point = (span, up, aft) => [x + span*.64 + aft*.77, y + up + bank*span, z - span*.77 + aft*.64]
-    const beak = point(0, .015, -.22), tail = point(0, .01, .25)
+    // The keel and dropped trailing edges keep a silhouette even edge-on.
+    const beak = point(0, .015, -.295), tail = point(0, .01, .325)
+    const keel = point(0, -.115, -.03)
     for (const side of [-1, 1]) {
-      const root = point(side*.06, -.026, 0)
-      const elbow = point(side*.27, wrist, -.065)
-      const trailing = point(side*.28, wrist-.043, .09)
-      const knuckle = point(side*.43, .76*wrist+.24*tip, -.006)
-      const feather = point(side*.42, .68*wrist+.32*tip-.041, .11)
-      const end = point(side*.63, tip, .18)
+      const root = point(side*.075, -.045, 0)
+      const elbow = point(side*.34, wrist, -.095)
+      const trailing = point(side*.34, wrist-.135, .129)
+      const knuckle = point(side*.57, .74*wrist+.26*tip, -.03)
+      const feather = point(side*.56, .68*wrist+.32*tip-.125, .142)
+      const end = point(side*.88, tip, .20)
       mesh.tri(beak, root, tail, ink)
+      mesh.quad(root, beak, keel, tail, ink)
       mesh.tri(beak, elbow, root, ink)
       mesh.tri(root, elbow, trailing, ink)
       mesh.tri(root, trailing, tail, ink)

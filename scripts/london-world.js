@@ -12,7 +12,7 @@ export function generateWorld() {
   return {
     city: city.toFloat32Array(),
     clockOffset, clockMinute,
-    wheel: { center: wheel.center, yaw: wheel.yaw || 0, vertices: wheel.mesh.toFloat32Array() },
+    wheel: { center: wheel.center, yaw: wheel.yaw || 0, cableStart: wheel.cableStart, vertices: wheel.mesh.toFloat32Array() },
     routes,
     lamps,
   }

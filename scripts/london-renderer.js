@@ -25,6 +25,12 @@ vec3 turn(vec3 p) {
 void main() {
   world = turn(aPosition) + uOffset;
   normal = turn(aNormal);
+  if (uKind == 8) {
+    // Rasterize a margin on both sides, even for cables narrower than a pixel.
+    float pad = sign(aNormal.z) * .48;
+    world += turn(vec3(aNormal.xy * pad, 0.));
+    normal = vec3(aNormal.z + pad, abs(aNormal.z), length(aPosition.xy));
+  }
   tint = aColor;
   sunCoord = (uSun * vec4(world, 1.0)).xyz * 0.5 + 0.5;
   // A low veil beyond the South Bank separates the far roofs from the Eye.
@@ -96,6 +102,16 @@ void main() {
     gl_FragColor=vec4(dawnSky(ray),1.);return;
   }
   if(uMirror<0. && world.y<.3) discard;
+  if(uKind==8) {
+    // Integrate the cable across one pixel, in the same units as its
+    // interpolated edge distances. Lighten overlapping wires near the hub.
+    float pixel=2.*length(uRayY)*uInvSize.y/gl_FragCoord.w;
+    vec2 edges=(abs(normal.x)+vec2(normal.y,-normal.y))/pixel;
+    vec2 coverage=smoothstep(vec2(-.68),vec2(.68),edges);
+    float alpha=(coverage.x-coverage.y)*mix(.48,.94,smoothstep(.9,4.7,normal.z));
+    vec3 steel=tint*.22+vec3(.046,.063,.135);
+    gl_FragColor=vec4(steel,alpha);return;
+  }
   vec3 n=normalize(normal)*(gl_FrontFacing?uMirror:-uMirror);
   vec3 eye=vec3(uEye.x,uEye.y*uMirror,uEye.z);
   vec3 toEye=normalize(eye-world);
@@ -458,7 +474,7 @@ export function createFlightRenderer(canvas,prepared,viewport=()=>domViewport(ca
     gl.uniform1i(uniforms.uKind,kind)
     gl.uniform3f(uniforms.uOffset,...at)
     gl.uniform4f(uniforms.uTurn,Math.cos(yaw),Math.sin(yaw),Math.cos(roll),Math.sin(roll))
-    gl.drawArrays(gl.TRIANGLES,0,geometry.count)
+    gl.drawArrays(gl.TRIANGLES,geometry.first || 0,geometry.count)
   }
   function geometryPass(){
     gl.useProgram(scene.program)
@@ -491,7 +507,9 @@ export function createFlightRenderer(canvas,prepared,viewport=()=>domViewport(ca
   let clockMinute=world.clockMinute
   const city=uploadData(world.city),river=upload(waterMesh()),launch=upload(riverLaunch())
   const gulls={buffer:gl.createBuffer(),count:0}
-  const eye={center:wheel.center,yaw:wheel.yaw || 0,geometry:uploadData(wheel.vertices)}
+  const wheelMesh=uploadData(wheel.vertices)
+  const rim={...wheelMesh,count:wheel.cableStart}
+  const cables={...wheelMesh,first:wheel.cableStart,count:wheelMesh.count-wheel.cableStart}
   const pane=makeMesh()
   for (const {x,y,z,w=.48,h=.65,color="#ffdf97",facing} of lamps) {
     if (facing==="east") {
@@ -538,12 +556,8 @@ export function createFlightRenderer(canvas,prepared,viewport=()=>domViewport(ca
     gl.uniformMatrix4fv(lampsPass.uniforms.uCamera,false,cam.matrix)
     gl.uniform1f(lampsPass.uniforms.uMirror,reflected?-1:1)
     gl.uniform1f(lampsPass.uniforms.uFocal,(reflected?mh:h)*cam.focalRatio)
-    gl.depthMask(false)
-    gl.enable(gl.BLEND)
     gl.blendFuncSeparate(gl.ONE,gl.ONE,gl.ZERO,gl.ONE)
     gl.drawArrays(gl.POINTS,0,practicals.length/6)
-    gl.disable(gl.BLEND)
-    gl.depthMask(true)
     gl.disableVertexAttribArray(lampTint)
   }
   const shadow=renderTarget(gl,true,gl.NEAREST)
@@ -559,7 +573,7 @@ export function createFlightRenderer(canvas,prepared,viewport=()=>domViewport(ca
   gl.uniform1f(uniforms.uMirror,1)
   // The shallow hands move over illuminated glass; exclude them from the baked shadows.
   paint({buffer:city.buffer,count:clockOffset/9},6)
-  paint(eye.geometry,6,eye.center,eye.yaw)
+  paint(wheelMesh,6,wheel.center,wheel.yaw)
   shadow.releaseBuffer()
   const mirror=renderTarget(gl,true), film=renderTarget(gl,true), weather=renderTarget(gl)
   const glowX=renderTarget(gl),glowY=renderTarget(gl)
@@ -595,6 +609,13 @@ export function createFlightRenderer(canvas,prepared,viewport=()=>domViewport(ca
     geometryPass()
     gl.clearColor(.21,.30,.41,1)
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+    if (reflected) {
+      // Water is entirely below the horizon. Leave room for the two
+      // displaced reflection taps, but skip shading the unused sky above.
+      const horizon=.5-.5*cam.rayCenter[1]/cam.rayY[1]
+      gl.enable(gl.SCISSOR_TEST)
+      gl.scissor(0,0,mw,Math.ceil(mh*horizon)+8)
+    }
     rays(uniforms,cam)
     gl.uniformMatrix4fv(uniforms.uCamera,false,cam.matrix)
     gl.uniform1f(uniforms.uTime,seconds)
@@ -609,7 +630,8 @@ export function createFlightRenderer(canvas,prepared,viewport=()=>domViewport(ca
       gl.uniform4f(uniforms.uBusFront,position[0]+2.366*dx,position[2]+2.366*dz,dx,dz)
     }
     paint(city,0)
-    paint(eye.geometry,5,eye.center,eye.yaw,seconds*.0063)
+    const rotation=seconds*.0063
+    paint(rim,5,wheel.center,wheel.yaw,rotation)
     paint(windows,4)
     // Both ends of this pass are hidden by the buildings on the approaches.
     const trainTime = seconds % 112 - 25
@@ -631,7 +653,16 @@ export function createFlightRenderer(canvas,prepared,viewport=()=>domViewport(ca
     }
     // Fill only the pixels left uncovered by the city and river.
     paint(sky,3)
+    // Blend only against visible surfaces. Preserve the distance in alpha
+    // for the weather pass, and let foreground buildings occlude the wires.
+    gl.depthMask(false)
+    gl.enable(gl.BLEND)
+    gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE)
+    paint(cables,8,wheel.center,wheel.yaw,rotation)
     lightHalos(cam,reflected)
+    gl.disable(gl.BLEND)
+    gl.depthMask(true)
+    if (reflected) gl.disable(gl.SCISSOR_TEST)
   }
   function draw(seconds,overview=false,ferryOffset=overview?mooredFerryTime:0) {
     const cam=flightCamera(width,height,seconds,overview)
@@ -703,8 +734,9 @@ export function createFlightRenderer(canvas,prepared,viewport=()=>domViewport(ca
 // threads, so slow frames never leave a backlog of queued drawing commands.
 export function createFlightPlayer(canvas, report, prepared, initialSeconds=0) {
   let seconds=initialSeconds, ferryOffset=0, state, renderer
-  let request=0, lastPaint=null, slowFrames=0, dirty=true, contextLost=false, ready=false
-  let smoothFlight=true, missedFrames=0
+  let request=0, dirty=true, contextLost=false, ready=false
+  let lastPaint=null, lastTick=0, nextPaint=0
+  let smoothFlight=true, missedFrames=0, slowFrames=0
   let disposed=false
   const hasFrameClock=typeof requestAnimationFrame==="function"
   const schedule=hasFrameClock ? fn=>requestAnimationFrame(fn) : fn=>setTimeout(()=>fn(performance.now()),1000/30)
@@ -714,7 +746,7 @@ export function createFlightPlayer(canvas, report, prepared, initialSeconds=0) {
     if (request) cancel(request)
     request=0
     lastPaint=null
-    slowFrames=0
+    missedFrames=slowFrames=0
   }
   function paint() {
     renderer.draw(seconds,state.overviewId>0,ferryOffset)
@@ -726,24 +758,33 @@ export function createFlightPlayer(canvas, report, prepared, initialSeconds=0) {
   function frame(now) {
     request=0
     if (disposed || contextLost) return
-    if (lastPaint===null) lastPaint=now
-    const frameMs=now-lastPaint
+    const flying=smoothFlight && !state.overviewId && seconds<flightDuration
+    const interval=1000/(flying?60:30)
+    if (lastPaint===null) {
+      lastPaint=lastTick=now
+      nextPaint=now+interval
+    }
+    // Only late browser callbacks indicate overload. A deliberately skipped
+    // refresh on a 75 Hz panel also gives 26.7 ms between draws.
+    const tickMs=now-lastTick
+    lastTick=now
+    if (flying) {
+      missedFrames=tickMs>26?missedFrames+1:Math.max(0,missedFrames-1)
+      if (missedFrames>=6) smoothFlight=false
+    }
+    slowFrames=tickMs>48?slowFrames+1:Math.max(0,slowFrames-1)
     try {
-      // Spend the extra frames on the moving camera. Drop back to the
-      // ambient cadence if the GPU cannot keep up or the shot has settled.
-      const flying=smoothFlight && !state.overviewId && seconds<flightDuration
-      if (frameMs>=1000/(flying?60:30)-1) {
-        seconds+=Math.min(frameMs,120)/1000
-        if (flying) {
-          missedFrames=frameMs>26?missedFrames+1:Math.max(0,missedFrames-1)
-          if (missedFrames>=6) smoothFlight=false
-        }
-        slowFrames=frameMs>56?slowFrames+1:Math.max(0,slowFrames-2)
-        if (slowFrames>=20) {
+      if (now>=nextPaint-1) {
+        seconds+=Math.min(now-lastPaint,120)/1000
+        lastPaint=now
+        // Carry the fractional interval across refreshes. After a stall,
+        // skip expired deadlines instead of trying to paint a backlog.
+        nextPaint+=interval
+        if (nextPaint<=now+1) nextPaint=now+interval
+        if (slowFrames>=8) {
           renderer.easeGpuLoad()
           slowFrames=0
         }
-        lastPaint=now
         paint()
       }
       request=schedule(frame)
@@ -755,6 +796,8 @@ export function createFlightPlayer(canvas, report, prepared, initialSeconds=0) {
       seconds=0
       ferryOffset=0
       lastPaint=null
+      smoothFlight=true
+      missedFrames=slowFrames=0
       dirty=true
     }
     if (next.overviewId && next.overviewId!==state?.overviewId) {

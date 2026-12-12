@@ -423,8 +423,7 @@ function londonEye(m, makeMesh) {
     supports[i + 3] = cosYaw * nx + sinYaw * nz
     supports[i + 5] = -sinYaw * nx + cosYaw * nz
   }
-  // The rim, spokes, hub and capsules together use about 7,400 triangles.
-  const wheel = makeMesh(7500)
+  const wheel = makeMesh(7000)
   const at = (a, radius, depth) => [Math.cos(a) * radius, Math.sin(a) * radius, depth]
   for (let i = 0; i < 64; i++) {
     const a = i * tau / 64, b = (i + 1) * tau / 64
@@ -433,8 +432,6 @@ function londonEye(m, makeMesh) {
     wheel.beam(at(a, r - 0.46, 0.45), at(b, r - 0.46, 0.45), 0.17, rimLight)
     if (i % 2 === 0) {
       wheel.beam(at(a, r, 0.36), at(b, r - 0.52, -0.46), 0.067, steel)
-      wheel.beam([0, 0, -0.96], at(a, r - 0.34, -0.28), 0.11, truss)
-      wheel.beam([0, 0, 0.97], at(b, r - 0.42, 0.26), 0.082, steel)
       const [px, py] = at(a, r + 0.43, 0)
       // Glazed cylindrical capsules have their long axis parallel to the hub.
       // Their nearly circular end elevation reads upright as the wheel turns.
@@ -442,7 +439,24 @@ function londonEye(m, makeMesh) {
     }
   }
   wheel.sphere(0, 0, 0, 0.82, 0.82, 1.10, "#78888b")
-  return { mesh: wheel, center: [x, y, z], yaw }
+
+  // Each cable is a ribbon at its physical width for the still renderer.
+  // Keep them contiguous so WebGL can feather their edges over the skyline.
+  const cableStart = wheel.toFloat32Array().length / 9
+  for (let i = 0; i < 64; i++) {
+    const a = i * tau / 64, front = i % 2 === 1
+    const half = front ? .046 : .058
+    const hub = [0, 0, front ? .97 : -.96]
+    const rim = at(a, r - (front ? .42 : .34), front ? .26 : -.28)
+    // The normal slot holds the in-plane perpendicular and signed distance.
+    const l = [-Math.sin(a), Math.cos(a), -half], h = [l[0], l[1], half]
+    const edge = ([x,y,z], [dx,dy,d]) => [x + dx*d, y + dy*d, z]
+    const p = edge(hub,l), q = edge(hub,h), s = edge(rim,l), t = edge(rim,h)
+    const color = front ? steel : truss
+    wheel.tri(p, s, t, color, [l, l, h])
+    wheel.tri(p, t, q, color, [l, h, h])
+  }
+  return { mesh: wheel, center: [x, y, z], yaw, cableStart }
 }
 
 // Blue byte 77 marks brick, 129 marks stone and 111 marks curtain glass in the facade shader.
@@ -459,23 +473,27 @@ function random(seed) {
   }
 }
 
-function leafCrown(m, x, y, z, rx, ry, rz, seed, color, close) {
+const nearCrown = { count: 10, elevations: [-0.97, -0.66, -0.16, 0.32, 0.72, 0.99] }
+const farCrown = { count: 7, elevations: [-0.97, -0.60, 0.05, 0.64, 0.99] }
+const planeCrown = { count: 8, elevations: [-0.68, 0.05, 0.72], roughness: 1.55 }
+const planeTip = { count: 6, elevations: [-0.64, 0.08, 0.70], roughness: 1.4 }
+
+function leafCrown(m, x, y, z, rx, ry, rz, seed, color, profile) {
   // Smooth, softly ragged lobes carry the scale of a mass of leaves. Shared
   // normals across the triangles catch window and sky light continuously.
-  const count = close ? 10 : 7
-  const elevations = close ? [-0.97, -0.66, -0.16, 0.32, 0.72, 0.99] : [-0.97, -0.60, 0.05, 0.64, 0.99]
+  const { count, elevations, roughness = 1 } = profile
   const rings = elevations.map((latitude, k) => {
     const radius = Math.sqrt(Math.max(0, 1 - latitude * latitude))
     return Array.from({ length: count }, (_, i) => {
       const a = tau * i / count + seed + 0.14 * (k % 2)
-      const noise = Math.sin(seed * 6.7 + i * 2.71 + k * 1.91)
+      const noise = roughness * Math.sin(seed * 6.7 + i * 2.71 + k * 1.91)
       const ripple = 1 + 0.11 * noise + 0.095 * Math.sin(a * 3 + k * 0.62 + seed)
       const nx = Math.cos(a) * radius, nz = Math.sin(a) * radius
       const nx1 = nx + 0.17 * noise, ny1 = latitude + 0.19 * Math.sin(seed + i * 1.65 + k), nz1 = nz - noise * 0.12
       const normalLength = Math.hypot(nx1, ny1, nz1)
       return {
         p: [x + (nx * ripple + latitude * 0.09) * rx,
-          y + ry * (latitude + 0.10 * radius * Math.sin(i * 5.67 + k * 1.7 + seed)),
+          y + ry * (latitude + 0.10 * roughness * radius * Math.sin(i * 5.67 + k * 1.7 + seed)),
           z + nz * rz * ripple],
         n: [nx1 / normalLength, ny1 / normalLength, nz1 / normalLength],
       }
@@ -487,10 +505,43 @@ function leafCrown(m, x, y, z, rx, ry, rz, seed, color, close) {
     m.tri(a.p, b.p, c.p, color, [a.n, b.n, c.n])
     m.tri(a.p, c.p, d.p, color, [a.n, c.n, d.n])
   }
+  // The three-ring crowns have wider caps. Carry their normals to each pole.
+  const smoothCaps = elevations.length === 3
+  const last = rings.at(-1)
   for (let i = 0; i < count; i++) {
     const j = (i + 1) % count
-    m.tri([x, y - ry, z], rings[0][i].p, rings[0][j].p, color)
-    m.tri([x + rx * 0.09, y + ry, z], rings.at(-1)[j].p, rings.at(-1)[i].p, color)
+    m.tri([x, y - ry, z], rings[0][i].p, rings[0][j].p, color,
+      smoothCaps && [[0, -1, 0], rings[0][i].n, rings[0][j].n])
+    m.tri([x + rx * 0.09, y + ry, z], last[j].p, last[i].p, color,
+      smoothCaps && [[0, 1, 0], last[j].n, last[i].n])
+  }
+}
+
+// London planes along the South Bank. A high leader and four spreading limbs
+// leave glimpses of sky between the lower forks. Each limb still uses 120
+// foliage triangles, split between a broad crown (48) and two tips (36 each).
+function planeBranches(m, base, h, i, seed, timber) {
+  const rand = random(Math.floor(seed * 100000))
+  const spread = 0.82 + 0.36 * rand()
+  for (let k = 0; k < 5; k++) {
+    const az = seed + k * tau / 4 + (rand() - 0.5) * 0.62
+    const reach = h * (k === 0 ? 0.08 : spread * (0.18 + 0.11 * rand()))
+    const dx = Math.cos(az) * reach, dz = Math.sin(az) * reach
+    const x = base[0] + dx, z = base[2] + dz
+    const y = ground + h * (k === 0 ? 0.82 + 0.12 * rand() : 0.59 + 0.16 * rand())
+    const fork = [base[0] + dx * 0.65, base[1] + (y - base[1]) * 0.35, base[2] + dz * 0.65]
+    m.beam(base, fork, h * 0.045, timber)
+    m.beam(fork, [x, y, z], h * 0.025, timber)
+    const r = h * (0.20 + 0.048 * rand())
+    const ry = r * (k === 0 ? 1.11 : 0.75 + rand() * 0.32)
+    const color = foliage[(i + k) % foliage.length]
+    leafCrown(m, x, y, z, r, ry, r * spread, az, color, planeCrown)
+    for (const side of [-1, 1]) {
+      const turn = az + side * (0.45 + rand() * 0.95)
+      const tip = r * (0.34 + 0.25 * rand())
+      leafCrown(m, x + Math.cos(turn) * r * 0.76, y + side * ry * (0.26 + 0.36 * rand()),
+        z + Math.sin(turn) * r * spread * 0.76, tip, tip * 0.83, tip, turn, color, planeTip)
+    }
   }
 }
 
@@ -504,6 +555,7 @@ function tree(m, x, z, h, i) {
   const crownBase = [x + h * 0.038 * Math.sin(seed), ground + h * 0.43, z + h * 0.041 * Math.cos(seed)]
   m.cylinder(x, ground, z, h * 0.068, h * 0.046, h * 0.22, 7, timber)
   m.beam([x, ground + h * 0.18, z], crownBase, h * 0.085, timber)
+  if (x > -80 && x < 34 && z >= 36 && z <= 38) return planeBranches(m, crownBase, h, i, seed, timber)
   for (let k = 0; k < boughs; k++) {
     const az = angle + k * 2.39996
     const reach = h * (0.18 + 0.10 * Math.sin(k * 1.81 + seed))
@@ -514,7 +566,7 @@ function tree(m, x, z, h, i) {
     m.beam(fork, [cx, cy, cz], h * 0.025, timber)
     const r = h * (0.245 + 0.048 * Math.cos(az + seed))
     const color = foliage[(i + k) % foliage.length]
-    leafCrown(m, cx, cy, cz, r * 1.07, r * (0.87 + k * 0.05), r, az + seed, color, close)
+    leafCrown(m, cx, cy, cz, r * 1.07, r * (0.87 + k * 0.05), r, az + seed, color, close ? nearCrown : farCrown)
   }
 }
 

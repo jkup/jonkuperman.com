@@ -204,8 +204,12 @@ void facadeMaterial(vec3 base, vec3 p, vec3 n, vec3 view, float seconds, out vec
     float leaf = surfNoise(leaves * 4.08 + clump);
     float fleck = surfHash(floor(leaves * 8.9)) - 0.5;
     float transmission = clamp(0.48 + 0.29 * n.y + 0.18 * n.x - 0.20 * n.z, 0.0, 1.0);
-    albedo *= 0.74 + 0.31 * clump + 0.18 * leaf + 0.055 * fleck;
-    albedo += vec3(0.032, 0.048, 0.013) * transmission * smoothstep(0.45, 0.83, leaf);
+    float light = transmission * smoothstep(0.36, 0.83, leaf);
+    albedo *= 0.65 + 0.43 * clump + 0.24 * leaf + 0.064 * fleck;
+    albedo += vec3(0.052, 0.084, 0.018) * light;
+    // The translucent leaves catch low sunlight around the upper edges.
+    float rim = 1.0 - abs(dot(n,view));
+    emission = vec3(0.080,0.063,0.021) * light * rim * (.30 + uSunlight);
     return;
   }
   if (tag == 62.0 && n.y > 0.94 && p.y > 2.6) {
