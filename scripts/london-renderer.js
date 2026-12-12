@@ -46,7 +46,7 @@ precision highp float;
 varying vec3 world, normal, tint, sunCoord;
 varying mediump float bankHaze;
 uniform mediump int uKind;
-uniform float uTime, uShadows, uMirror;
+uniform float uTime, uMirror;
 uniform vec2 uInvSize;
 uniform sampler2D uDepth, uReflection;
 uniform vec4 uBusFront;
@@ -60,7 +60,7 @@ float shadowTap(vec2 offset,float z) {
   return step(dot(d,vec3(1.,1./255.,1./65025.)),z);
 }
 float shadow(vec3 n) {
-  if(uShadows<.5 || min(sunCoord.x,sunCoord.y)<.001 || max(sunCoord.x,sunCoord.y)>.999) return 0.0;
+  if(min(sunCoord.x,sunCoord.y)<.001 || max(sunCoord.x,sunCoord.y)>.999) return 0.0;
   float z=sunCoord.z-(.00045+.00053*(1.-max(dot(n,vec3(-.5665,.7664,.3032)),0.)));
   return .25*(shadowTap(vec2(-.70,-.48),z)+shadowTap(vec2(.46,-.73),z)
     +shadowTap(vec2(.76,.42),z)+shadowTap(vec2(-.44,.80),z));
@@ -278,7 +278,7 @@ function smooth(min,max,x) {
 
 // The eastern bend is shared with the quays and city blocks around Hungerford Bridge.
 function waterMesh() {
-  const m = makeMesh()
+  const m = makeMesh(600) // Two triangles for each six-unit strip.
   const bank = x => 33*smooth(96,236,x) - 12*smooth(298,448,x)
   for (let x=-900; x<900; x+=6) {
     const a=bank(x), b=bank(x+6)
@@ -427,10 +427,12 @@ const domViewport = canvas => ({
 })
 
 export function createFlightRenderer(canvas,prepared,viewport=()=>domViewport(canvas)) {
-  const gl=canvas.getContext("webgl",{alpha:false,antialias:false,depth:true,powerPreference:"low-power"})
+  // Only the final full-screen pass draws to the canvas. The geometry
+  // targets each have their own depth buffer.
+  const gl=canvas.getContext("webgl",{alpha:false,antialias:false,depth:false,powerPreference:"low-power"})
   if (!gl) throw new Error("WebGL unavailable")
   const rayUniforms="uEye uRayCenter uRayX uRayY uSunlight"
-  const scene=createProgram(gl,vertex,fragment,"uCamera uSun uKind uTurn uOffset uMirror uDepth uReflection uTime uShadows uInvSize uFerryStern uFerryTrail uBusFront "+rayUniforms)
+  const scene=createProgram(gl,vertex,fragment,"uCamera uSun uKind uTurn uOffset uMirror uDepth uReflection uTime uInvSize uFerryStern uFerryTrail uBusFront "+rayUniforms)
   const mist=createProgram(gl,screenVertex,weatherFragment,"uScene uNoise uTime uReveal uSunUV "+rayUniforms)
   const lattice=cloudLattice(gl)
   const lampsPass=createProgram(gl,lightVertex,lightFragment,"uCamera uFocal uMirror")
@@ -502,7 +504,7 @@ export function createFlightRenderer(canvas,prepared,viewport=()=>domViewport(ca
   const traffic=routes.map(route=>{
     const key=route.kind+route.color
     if (!models.has(key)) models.set(key,upload(vehicle(route.kind,route.color)))
-    return {kind:route.kind,geometry:models.get(key),sample:pathSampler(route)}
+    return {kind:route.kind,geometry:models.get(key),sample:pathSampler(route),pose:null}
   })
   const bus=traffic.find(car=>car.kind==="bus")
   const walkerPoses=new Map()
@@ -596,15 +598,13 @@ export function createFlightRenderer(canvas,prepared,viewport=()=>domViewport(ca
     rays(uniforms,cam)
     gl.uniformMatrix4fv(uniforms.uCamera,false,cam.matrix)
     gl.uniform1f(uniforms.uTime,seconds)
-    gl.uniform1f(uniforms.uShadows,1)
     gl.uniform1f(uniforms.uMirror,reflected?-1:1)
     gl.uniform2f(uniforms.uInvSize,1/(reflected?mw:w),1/(reflected?mh:h))
     texture(uniforms.uDepth,0,shadow.texture)
     // Both samplers must be detached from the current render target, even for shader branches that skip reading it.
     texture(uniforms.uReflection,1,reflected?shadow.texture:mirror.texture)
-    const busPose=bus?.sample(seconds)
-    if (busPose) {
-      const {position,yaw}=busPose
+    if (bus) {
+      const {position,yaw}=bus.pose
       const dx=Math.sin(yaw),dz=Math.cos(yaw)
       gl.uniform4f(uniforms.uBusFront,position[0]+2.366*dx,position[2]+2.366*dz,dx,dz)
     }
@@ -619,7 +619,7 @@ export function createFlightRenderer(canvas,prepared,viewport=()=>domViewport(ca
     }
     paintWalkers(quayWalkAt(ferry))
     for (const car of traffic) {
-      const {position,yaw}=car===bus?busPose:car.sample(seconds)
+      const {position,yaw}=car.pose
       paint(car.geometry,5,position,yaw)
     }
     paint(launch,5,[ferry.x,ferryBerth.y,ferry.z],ferry.yaw)
@@ -636,6 +636,8 @@ export function createFlightRenderer(canvas,prepared,viewport=()=>domViewport(ca
   function draw(seconds,overview=false,ferryOffset=overview?mooredFerryTime:0) {
     const cam=flightCamera(width,height,seconds,overview)
     const ferry=ferryAt(seconds+ferryOffset)
+    // Both the city and its reflection use the same traffic positions.
+    for (const car of traffic) car.pose=car.sample(seconds)
     const flock=gullsAt(seconds)
     gulls.count=flock ? flock.length/9 : 0
     if (flock) {

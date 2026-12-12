@@ -49,7 +49,7 @@ export function waitingPassenger(m, x, z, height, coat, trousers, carryingBag) {
 }
 
 export function quayWalkers(step) {
-  const m = makeMesh()
+  const m = makeMesh(900)
   const stride = step / 2
   person(m, 0, 0, 1.86, "#a57a56", "#434955", false, 0, 0, stride)
 

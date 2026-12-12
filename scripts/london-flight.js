@@ -9,6 +9,7 @@ function startFlight(scene) {
   const canUseWorker = Boolean(window.Worker && /^https?:$/.test(window.location.protocol))
   let visible = false
   let playing = !prefersStill()
+  let pausedByUser = false
   let overviewId = playing ? 0 : 1
   let replayId = 0
   let tryOffscreen = canUseWorker && typeof canvas.transferControlToOffscreen === "function"
@@ -140,17 +141,20 @@ function startFlight(scene) {
   }
   button.addEventListener("click",()=>{
     playing = !playing
+    pausedByUser = !playing
     updateControls()
     sync()
   })
   scene.querySelector("[data-london-replay]").addEventListener("click",()=>{
     playing = true
+    pausedByUser = false
     overviewId = 0
     replayId++
     updateControls()
     sync()
   })
   reduced.addEventListener("change",()=>{
+    if (pausedByUser) return
     playing = !prefersStill()
     if (!playing) overviewId++
     updateControls()
@@ -158,8 +162,9 @@ function startFlight(scene) {
   })
   document.addEventListener("visibilitychange",sync)
   new ResizeObserver(sync).observe(canvas.parentElement)
-  new IntersectionObserver(([entry])=>{
-    visible = entry.isIntersecting
+  new IntersectionObserver(entries=>{
+    // A fast scroll can queue both an exit and a re-entry for this view.
+    visible = entries[entries.length - 1].isIntersecting
     // Give the page a chance to present the poster before starting WebGL.
     if (visible && !starting) requestAnimationFrame(sync)
     else sync()

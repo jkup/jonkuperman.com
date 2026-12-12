@@ -169,7 +169,8 @@ function motorcar(mesh, color) {
 }
 
 export function vehicle(kind, color) {
-  const mesh = makeMesh()
+  // Reserve the measured triangle counts with a little room for detailing.
+  const mesh = makeMesh(kind === "bus" ? 600 : 500)
   if (kind === "bus") bus(mesh, color)
   else motorcar(mesh, color)
   return mesh
@@ -177,7 +178,7 @@ export function vehicle(kind, color) {
 
 // A two-car electric unit. Its lit saloons break at the doors and flexible gangway.
 export function commuterTrain() {
-  const mesh = makeMesh()
+  const mesh = makeMesh(180)
   for (const car of [-1, 1]) {
     const centre = car * 3.65
     const nose = centre + car * 3.49
@@ -267,7 +268,7 @@ export function ferryAt(seconds) {
 }
 
 export function riverLaunch() {
-  const mesh = makeMesh()
+  const mesh = makeMesh(340)
   // The hard chine flares from a narrow waterline, then turns in to meet the sheer.
   const plan = [
     [-.75, -3.42], [.75, -3.42], [.97, -3.15], [1.055, -.60],

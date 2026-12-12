@@ -423,7 +423,8 @@ function londonEye(m, makeMesh) {
     supports[i + 3] = cosYaw * nx + sinYaw * nz
     supports[i + 5] = -sinYaw * nx + cosYaw * nz
   }
-  const wheel = makeMesh()
+  // The rim, spokes, hub and capsules together use about 7,400 triangles.
+  const wheel = makeMesh(7500)
   const at = (a, radius, depth) => [Math.cos(a) * radius, Math.sin(a) * radius, depth]
   for (let i = 0; i < 64; i++) {
     const a = i * tau / 64, b = (i + 1) * tau / 64

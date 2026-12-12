@@ -29,19 +29,10 @@ vec2 surfWaveSlope(vec2 p, float t, float footprint) {
               dot(wave, vec4(0.004, -0.009, 0.010, 0.016)));
 }
 
-vec2 surfRippleSlope(vec2 p, float t) {
-  return surfWaveSlope(p, t, 0.08);
-}
-
 vec2 surfScreenWarp(vec2 slope, vec3 v, vec2 invResolution) {
   vec2 along = v.xz / max(0.04, length(v.xz));
   vec2 across = vec2(along.y, -along.x);
   return vec2(dot(slope, across) * 45.0, dot(slope, along) * 73.0) * invResolution;
-}
-
-vec2 surfMirrorWarp(vec2 xz, vec3 v, float seconds, vec2 invResolution, float eyeHeight) {
-  float footprint = surfWaterFootprint(v, eyeHeight, invResolution.y);
-  return surfScreenWarp(surfWaveSlope(xz, seconds, footprint), v, invResolution);
 }
 
 float surfBankBend(float x) {
@@ -128,11 +119,6 @@ void thamesMaterial(vec3 p, vec3 v, float seconds, vec2 invResolution, float eye
   vec2 slope = surfWaveSlope(p.xz, seconds, footprint);
   mirrorWarp = surfScreenWarp(slope, v, invResolution);
   color = surfThames(p, v, seconds, footprint, slope);
-}
-
-vec3 thamesSurface(vec3 p, vec3 v, float seconds) {
-  float footprint = surfWaterFootprint(v, 18.0, 1.0 / 800.0);
-  return surfThames(p, v, seconds, footprint, surfWaveSlope(p.xz, seconds, footprint));
 }
 
 // Box-filter a repeating strip. Include the adjacent cell when the pixel
@@ -356,15 +342,4 @@ void facadeMaterial(vec3 base, vec3 p, vec3 n, vec3 view, float seconds, out vec
   emission = mix(interior * lit * curtain, meanInterior, unresolved) * clear * 0.85;
 }
 
-vec3 facadeSurface(vec3 base, vec3 p, vec3 n) {
-  vec3 albedo, emission;
-  facadeMaterial(base, p, n, n, 0.0, albedo, emission);
-  return albedo;
-}
-
-vec3 facadeEmission(vec3 base, vec3 p, vec3 n, float seconds) {
-  vec3 albedo, emission;
-  facadeMaterial(base, p, n, n, seconds, albedo, emission);
-  return emission;
-}
 `
