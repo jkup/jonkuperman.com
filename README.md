@@ -15,9 +15,10 @@ covers the cover art and any other images in the post. Writing and editing
 refer to the prose; formatting, publishing, and website maintenance do not
 count as AI editing of a post.
 
-Set all three fields to `none` for a post with no AI involvement. Missing or
-unrecognized values display “Not specified”; new posts never inherit a no-AI
-claim. Earlier posts have explicit declarations based on the author's statement.
+Only posts with all three fields explicitly set to `none` display “No AI used”.
+All other posts show each category, with “Not specified” for missing or
+unrecognized values. Earlier posts have explicit declarations based on the
+author's statement.
 
 ---
 

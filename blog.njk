@@ -34,7 +34,7 @@ eleventyNavigation:
   </ul>
 </section>
 
-<nav class="archive-years" aria-label="Browse writing by year">
+<nav id="all-writing" class="archive-years" aria-label="Browse writing by year" tabindex="-1">
   <span>All writing</span>
   {% for year in years %}<a href="#y-{{ year }}">{{ year }}</a>{% endfor %}
 </nav>

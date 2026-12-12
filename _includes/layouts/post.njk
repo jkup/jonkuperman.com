@@ -12,17 +12,19 @@ templateClass: tmpl-post
       <span class="article__reading-time">{{ content | readingTime }}</span>
     </div>
     <h1 class="article__title">{{ title }}</h1>
-    {% if tags %}
-    <div class="article__tags">
-      {% for tag in tags | filterTagList %}
-        {% set tagUrl %}/tags/{{ tag | slug }}/{% endset %}
-        <a href="{{ tagUrl | url }}" class="tag-pill">{{ tag }}</a>
-      {% endfor %}
+    {% set topics = tags | filterTagList %}
+    <div class="article__details">
+      {% if topics.length %}
+      <div class="article__tags">
+        {% for tag in topics %}
+          {% set tagUrl %}/tags/{{ tag | slug }}/{% endset %}
+          <a href="{{ tagUrl | url }}" class="tag-pill">{{ tag }}</a>
+        {% endfor %}
+      </div>
+      {% endif %}
+      {% include "ai-disclosure.njk" %}
     </div>
-    {% endif %}
   </header>
-
-  {% include "ai-disclosure.njk" %}
 
   {% set contents = content | articleContents %}
   {% if contents.length %}
@@ -39,22 +41,22 @@ templateClass: tmpl-post
   </div>
 
   {% set related = collections.posts | relatedPosts(page.url, tags, relatedSlugs) %}
-  <section class="related-writing" aria-labelledby="keep-reading">
+  <nav class="related-writing" aria-label="More writing">
     <div class="related-writing__heading">
-      <h2 id="keep-reading">Keep reading</h2>
-      <a href="/blog/">All writing <span aria-hidden="true">↗</span></a>
+      {% if related.length %}<h2 id="keep-reading">Keep reading</h2>{% endif %}
+      <a href="/blog/#all-writing">All writing <span aria-hidden="true">↗</span></a>
     </div>
     {% if related.length %}
-    <nav class="article__nav" aria-label="Related articles">
+    <div class="article__nav">
       {% for post in related %}
       <a href="{{ post.url }}" class="article__nav-link">
         <span class="article__nav-label">{{ (post.data.tags | filterTagList)[0] }}</span>
         <span class="article__nav-title">{{ post.data.title }}</span>
       </a>
       {% endfor %}
-    </nav>
+    </div>
     {% endif %}
-  </section>
+  </nav>
 </article>
 
 {% include "./buttondown.njk" %}

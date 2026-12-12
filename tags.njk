@@ -16,13 +16,14 @@ eleventyComputed:
   title: Writing about {{ tag }}
 permalink: /tags/{{ tag | slug }}/
 ---
+{%- set postslist = collections[tag] %}
+{%- set postCount = postslist | length %}
 <div class="wrapper">
-  <header class="page-header">
-    <p class="page-header__eyebrow">{{ collections[ tag ] | length }} posts · <a href="{{ '/tags/' | url }}">all topics</a></p>
+  <header class="page-header page-header--topic">
+    <p class="page-header__eyebrow">{{ postCount }} post{% if postCount != 1 %}s{% endif %} · <a href="{{ '/tags/' | url }}">All topics</a></p>
     <h1>{{ tag }}</h1>
     {% if topicDescriptions[tag] %}<p class="page-header__subtitle">{{ topicDescriptions[tag] }}</p>{% endif %}
   </header>
 
-  {% set postslist = collections[ tag ] %}
   {% include "postslist.njk" %}
 </div>

@@ -1,14 +1,18 @@
-<section class="ai-disclosure" aria-label="AI involvement in this post">
-  <span class="ai-disclosure__label">AI use</span>
-  {% set statusLabels = { "none": "None", "assisted": "Assisted", "generated": "Generated" } %}
-  {% for field in [["writing", "Writing"], ["editing", "Editing"], ["images", "Images"]] %}
-    {% set status = "" %}
-    {% if ai %}{% set status = ai[field[0]] %}{% endif %}
-    <span class="ai-disclosure__item">
-      <strong class="ai-disclosure__category">{{ field[1] }}:</strong>
-      <span class="ai-disclosure__status{% if status == 'assisted' or status == 'generated' %} ai-disclosure__status--used{% endif %}">
-        {{ statusLabels[status] or "Not specified" }}
-      </span>
-    </span>
-  {% endfor %}
-</section>
+{% if ai and ai.writing === "none" and ai.editing === "none" and ai.images === "none" %}
+<span class="ai-disclosure">No AI used</span>
+{% else %}
+<div class="ai-disclosure">
+  <span class="ai-disclosure__label" id="ai-use">AI use</span>
+  <dl aria-labelledby="ai-use">
+    {% for field in ["writing", "editing", "images"] %}
+      {% set status = ai and ai[field] %}
+      <div class="ai-disclosure__item">
+        <dt>{{ field | capitalize }}</dt>
+        <dd{% if status === "assisted" or status === "generated" %} class="ai-disclosure__status--used"{% endif %}>
+          {% if status in ["none", "assisted", "generated"] %}{{ status | capitalize }}{% else %}Not specified{% endif %}
+        </dd>
+      </div>
+    {% endfor %}
+  </dl>
+</div>
+{% endif %}

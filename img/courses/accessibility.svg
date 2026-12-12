@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 128" width="160" height="128">
+  <defs>
+    <g id="key">
+      <rect width="50" height="49" rx="8" y="4" fill="#102127"/>
+      <rect width="50" height="48" rx="8" fill="#33545c" stroke="#51727a"/>
+    </g>
+  </defs>
+  <rect width="160" height="128" fill="#17323b"/>
+  <g transform="rotate(-13 80 64)">
+    <use href="#key" x="-12" y="-23"/>
+    <use href="#key" x="46" y="-23"/>
+    <use href="#key" x="104" y="-23"/>
+    <use href="#key" x="162" y="-23"/>
+    <use href="#key" x="-43" y="39"/>
+    <use href="#key" x="132" y="39"/>
+    <use href="#key" x="-42" y="101"/>
+    <use href="#key" x="16" y="101"/>
+    <use href="#key" x="74" y="101"/>
+    <use href="#key" x="132" y="101"/>
+    <rect x="17" y="34" width="105" height="60" rx="12" fill="none" stroke="#9ad8c8" stroke-width="2"/>
+    <rect x="22" y="40" width="95" height="50" rx="8" fill="#c48947"/>
+    <rect x="22" y="39" width="95" height="47" rx="8" fill="#ffd492"/>
+    <path d="M49 63h34M72 52l11 11-11 11M91 50v26" fill="none" stroke="#293235" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+  </g>
+</svg>

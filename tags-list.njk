@@ -2,15 +2,15 @@
 permalink: /tags/
 layout: layouts/base.njk
 title: Topics
+templateClass: tmpl-ledger
 ---
-<div class="wrapper">
-  <header class="page-header">
-    <p class="page-header__eyebrow">{{ collections.tagList | length }} topics</p>
-    <h1>Topics</h1>
-    <p class="page-header__subtitle">Explore the tools I work with, the things I’m learning, and life along the way.</p>
-  </header>
+<header class="page-header">
+  <p class="page-header__eyebrow">{{ collections.tagList | length }} topics · <a href="/blog/#all-writing">All writing</a></p>
+  <h1>Topics</h1>
+  <p class="page-header__subtitle">Explore the tools I work with, the things I’m learning, and life along the way.</p>
+</header>
 
-  <ul class="topic-list">
+<ul class="topic-list">
   {% for tag in collections.tagList %}
     {% set tagUrl %}/tags/{{ tag | slug }}/{% endset %}
     {% set postCount = collections[tag] | length %}
@@ -24,5 +24,4 @@ title: Topics
       </a>
     </li>
   {% endfor %}
-  </ul>
-</div>
+</ul>

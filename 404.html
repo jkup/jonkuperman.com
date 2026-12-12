@@ -1,15 +1,64 @@
 ---
 layout: layouts/base.njk
-title: Page Not Found
+title: 404 · Page not found
+templateClass: tmpl-error
 permalink: 404.html
 ---
 
 <div class="error-page">
-  <span class="error-page__code">404</span>
-  <h1 class="error-page__title">Page not found</h1>
-  <p class="error-page__message">The page you're looking for doesn't exist or has been moved.</p>
+  <svg class="error-page__scene" viewBox="0 0 480 230" aria-hidden="true" fill="currentColor">
+    <defs>
+      <path id="four" fill-rule="evenodd" d="M70 105 127 27h21v77h17v16h-17v29h-19v-29H70zm20-1h39V50z"/>
+      <g id="lamp">
+        <path d="M-1 0v-15h2V0m-3-15-2-7 4-3 4 3-2 7z"/>
+        <path fill="#ffce84" d="M-2.5-21.5h5l-1 5h-3z"/>
+      </g>
+    </defs>
+
+    <circle cx="405" cy="46" r="25" fill="#f5b964" opacity=".65"/>
+    <path d="M24 65q6-2 11 3 3-7 10-7m-4-18q8-2 15 5 4-10 14-11m-5 29q6-2 10 3 3-7 9-7"
+      fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+    <use href="#four" y="-6"/>
+    <use href="#four" x="245" y="-6"/>
+
+    <!-- The London Eye stands in for the zero. -->
+    <g transform="translate(240 88)">
+      <circle r="62" fill="none" stroke="currentColor" stroke-width="3"/>
+      <circle r="57" fill="none" stroke="currentColor"/>
+      {% for i in (1..32) %}
+      <g transform="rotate({{ i | times: 11.25 }})">
+        <path d="M0 0V-61" stroke="currentColor" opacity=".43"/>
+        <rect x="-4.5" y="-69" width="9" height="6" rx="3" fill="var(--color-accent)"/>
+      </g>
+      {% endfor %}
+      <path d="M-30 86 0 0l30 86" stroke="currentColor" stroke-width="5" stroke-linejoin="round" fill="none"/>
+      <circle r="7"/>
+      <circle r="3" fill="var(--color-background)"/>
+    </g>
+
+    <!-- A double-decker crosses the river. -->
+    <g transform="translate(290 149)">
+      <rect width="44" height="23" rx="4" fill="#de503e"/>
+      <path d="M3 3h38v6H3zm0 9h29v6H3zm32 0h9v6h-9z" fill="#233144"/>
+      <path stroke="#de503e" stroke-width="1.5" d="M10 2v17m8-17v17m8-17v17m8-17v8"/>
+      <path fill="#ffdba2" d="M11 3h6v6h-6zm16 0h6v6h-6zm-8 9h6v6h-6z"/>
+      <circle cx="9" cy="22" r="3.5" fill="#202530"/>
+      <circle cx="36" cy="22" r="3.5" fill="#202530"/>
+    </g>
+    <g fill="currentColor">
+      {% for i in (0..5) %}<use href="#lamp" x="{{ i | times: 88 | plus: 20 }}" y="174"/>{% endfor %}
+      {% for i in (0..4) %}
+      <path transform="translate({{ i | times: 88 | plus: 20 }} 174)" d="M0 0h88v23h-5C79 3 9 3 5 23H0z"/>
+      {% endfor %}
+    </g>
+    <path stroke="currentColor" stroke-linecap="round" d="M10 174h460M14 197h450" stroke-width="2"/>
+    <path stroke="currentColor" stroke-linecap="round" stroke-width="2" opacity=".35"
+      d="M45 204h73m9 0h29m14 7h52m-37-7h114m18 0h24m13 0h74M66 211h31m10 6h34m99 0h42m9-6h22m30 2h57"/>
+  </svg>
+  <h1 class="error-page__title"><span class="sr-only">404 · </span>Page not found</h1>
+  <p class="error-page__message">This page has moved or the link is incorrect.</p>
   <div class="error-page__links">
-    <a href="/" class="hero__cta">Go home</a>
-    <a href="/blog/" class="hero__cta hero__cta--secondary">Read the blog</a>
+    <a href="/">Go home</a>
+    <a href="/blog/">Browse writing</a>
   </div>
 </div>

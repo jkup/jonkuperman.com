@@ -50,7 +50,7 @@ eleventyNavigation:
   <section class="home-section" aria-labelledby="h-writing">
     <div class="home-section__heading">
       <h2 class="home-section__title" id="h-writing" tabindex="-1">Selected writing</h2>
-      <a href="/blog/" class="home-section__link">Browse all {{ postCount }} posts <span aria-hidden="true">↗</span></a>
+      <a href="/blog/#all-writing" class="home-section__link">Browse all {{ postCount }} posts <span aria-hidden="true">↗</span></a>
     </div>
     {% set feature = homepage.featuredWriting -%}
     {% set lead = collections.posts | selectPosts([feature.slug]) | first -%}
@@ -125,45 +125,54 @@ eleventyNavigation:
     </div>
   </section>
 
-  <section class="home-section" aria-labelledby="h-published">
-    <div class="home-section__heading">
-      <h2 class="home-section__title" id="h-published">Courses &amp; articles</h2>
-    </div>
-    <div class="home-section__body">
+  <div class="home-section publications" id="h-published">
+    <section aria-labelledby="h-courses">
+      <h2 class="home-section__title" id="h-courses">Courses</h2>
+      <div class="course-list">
+        <a href="https://frontendmasters.com/courses/chrome-dev-tools-v2/" class="course" target="_blank" rel="noopener noreferrer">
+          <img src="/img/courses/devtools.svg" width="160" height="128" alt="" loading="lazy">
+          <div>
+            <span class="course__provider">Frontend Masters</span>
+            <h3>Mastering Chrome DevTools <span aria-hidden="true">↗</span></h3>
+            <p>Debug JavaScript, inspect network requests and track down slow code in Chrome.</p>
+          </div>
+        </a>
+        <a href="https://frontendmasters.com/courses/web-accessibility/" class="course" target="_blank" rel="noopener noreferrer">
+          <img src="/img/courses/accessibility.svg" width="160" height="128" alt="" loading="lazy">
+          <div>
+            <span class="course__provider">Frontend Masters</span>
+            <h3>Web Accessibility <span aria-hidden="true">↗</span></h3>
+            <p>Build sites that people can navigate with a keyboard or a screen reader.</p>
+          </div>
+        </a>
+      </div>
+    </section>
+    <section aria-labelledby="h-elsewhere">
+      <h2 class="home-section__title" id="h-elsewhere">Articles elsewhere</h2>
       <div class="publication-list">
-        <a href="https://frontendmasters.com/courses/chrome-dev-tools-v2/" class="publication" target="_blank" rel="noopener noreferrer">
-          <span class="publication__source">Frontend Masters</span>
-          <span class="publication__title">Mastering Chrome DevTools</span>
-          <span class="publication__type">workshop</span>
-        </a>
-        <a href="https://frontendmasters.com/courses/web-accessibility/" class="publication" target="_blank" rel="noopener noreferrer">
-          <span class="publication__source">Frontend Masters</span>
-          <span class="publication__title">Web Accessibility</span>
-          <span class="publication__type">workshop</span>
-        </a>
         <a href="https://bloomberg.github.io/js-blog/post/standardizing-source-maps/" class="publication" target="_blank" rel="noopener noreferrer">
           <span class="publication__source">Bloomberg JS Blog</span>
           <span class="publication__title">Standardizing Source Maps</span>
-          <span class="publication__type">article</span>
+          <span aria-hidden="true">↗</span>
         </a>
         <a href="https://blog.cloudflare.com/get-started-web3/" class="publication" target="_blank" rel="noopener noreferrer">
           <span class="publication__source">Cloudflare Blog</span>
           <span class="publication__title">Get started building Web3 apps with Cloudflare</span>
-          <span class="publication__type">article</span>
+          <span aria-hidden="true">↗</span>
         </a>
         <a href="https://blog.cloudflare.com/automatically-generated-types/" class="publication" target="_blank" rel="noopener noreferrer">
           <span class="publication__source">Cloudflare Blog</span>
           <span class="publication__title">Automatically generating types for Workers</span>
-          <span class="publication__type">article</span>
+          <span aria-hidden="true">↗</span>
         </a>
         <a href="https://blog.cloudflare.com/build-video-applications-cloudflare/" class="publication" target="_blank" rel="noopener noreferrer">
           <span class="publication__source">Cloudflare Blog</span>
           <span class="publication__title">Build your next video application on Cloudflare</span>
-          <span class="publication__type">article</span>
+          <span aria-hidden="true">↗</span>
         </a>
       </div>
-    </div>
-  </section>
+    </section>
+  </div>
 
   <section class="home-section" aria-labelledby="h-connect">
     <div class="home-section__heading">

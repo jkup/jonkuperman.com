@@ -18,5 +18,6 @@
   "Security": "Understanding browser security policies and the requests a site makes.",
   "Technology": "How emerging tools change the way people live and work.",
   "Thoughts": "An open notebook on work, learning, daily life, and occasional technical discoveries.",
-  "Tips": "Short answers and practical references for everyday development questions."
+  "Tips": "Short answers and practical references for everyday development questions.",
+  "TypeScript": "Writing typed JavaScript and exploring the tools that run it."
 }
